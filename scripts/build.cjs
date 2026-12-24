@@ -12,6 +12,7 @@ const MANIFEST = path.join(ROOT, 'scripts', 'phrases_manifest.json');
 
 const dataModules = fs.readFileSync(path.join(ROOT, 'src', 'data_modules.js'), 'utf8');
 const dataAdvanced = fs.readFileSync(path.join(ROOT, 'src', 'data_advanced.js'), 'utf8');
+const dataFundamente = fs.readFileSync(path.join(ROOT, 'src', 'data_fundamente.js'), 'utf8');
 const engine = fs.readFileSync(path.join(ROOT, 'src', 'otto_and_engine.js'), 'utf8');
 
 function normalizeSpeechText(str) {
@@ -38,8 +39,8 @@ function hashPhrase(str) {
 // 1. Extract every static German study phrase for dual-voice neural MP3 synthesis
 const ctx = vm.createContext({ Math, Set, Map, Array, Object, Number, String, Boolean, JSON, Date });
 vm.runInContext(
-  dataModules + '\n' + dataAdvanced +
-  '\nvar __EXP = { PARTIKEL_REF, PARTIKEL_SCENARIOS, PARTIKEL_TON_DUELL, FVG_BANK, KONNEKTOR_DRILLS, KONNEKTOR_MIXER, SYNTAX_DRILLS, SYNTAX_MIRROR, REKTION_BANK, SHADOWING_TRACKS, REDEWENDUNGEN_BANK, SPRACHPERLEN };',
+  dataModules + '\n' + dataAdvanced + '\n' + dataFundamente +
+  '\nvar __EXP = { PARTIKEL_REF, PARTIKEL_SCENARIOS, PARTIKEL_TON_DUELL, FVG_BANK, KONNEKTOR_DRILLS, KONNEKTOR_MIXER, SYNTAX_DRILLS, SYNTAX_MIRROR, REKTION_BANK, SHADOWING_TRACKS, REDEWENDUNGEN_BANK, SPRACHPERLEN, DATIV_AKK_VERBS_REF, FUND_PRONOMEN_DRILLS, FUND_KASUS_DRILLS, FUND_ADJEKTIV_DRILLS, FUND_ZEITEN_DRILLS };',
   ctx
 );
 
@@ -70,6 +71,10 @@ for (const r of D.REKTION_BANK) {
 for (const sh of D.SHADOWING_TRACKS) add(sh.cleanText);
 for (const rw of D.REDEWENDUNGEN_BANK) add(rw.ex);
 for (const sp of D.SPRACHPERLEN) add(sp.dePhrase);
+for (const da of D.DATIV_AKK_VERBS_REF) { add(da.akkEx); add(da.datEx); }
+for (const arr of [D.FUND_PRONOMEN_DRILLS, D.FUND_KASUS_DRILLS, D.FUND_ADJEKTIV_DRILLS, D.FUND_ZEITEN_DRILLS]) {
+  for (const x of arr) add(x.tpl.replace('___', x.ans));
+}
 
 const manifest = [...map.entries()].map(([key, text]) => ({ key, text }));
 fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2));
@@ -129,9 +134,15 @@ const bodyHtml = `<body class="bg-[var(--background)] text-[var(--foreground)] a
             title="Interleaving cognitivo: mezcla los 6 módulos automáticamente">
             ⚡ Tages-Mix (∞)
           </button>
+          <button id="btn-fundamente-open" type="button"
+            class="px-3 py-2 rounded-xl text-xs font-bold border-2 bg-[var(--secondary)] text-[var(--foreground)] cursor-pointer inline-flex items-center gap-1.5"
+            style="border-color: var(--chart-2);"
+            title="Repaso integral de todos los niveles A1→C2: Dativ, Akkusativ, Pronombres, Adjektive, Zeiten y Mega-Mix">
+            🧱 A1→C2 (∞)
+          </button>
           <button id="btn-badges-open" type="button"
             class="px-3 py-2 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)] cursor-pointer">
-            🏅 <span id="badge-header-count">0/18</span>
+            🏅 <span id="badge-header-count">0/20</span>
           </button>
           <button id="btn-perle-fact" type="button"
             class="px-2.5 py-2 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)] cursor-pointer"
@@ -216,7 +227,7 @@ const sharedAnimCss = `    .tab-strip::-webkit-scrollbar { height: 4px; }
 const artifactEngine = engine
   .replace('__AUDIO_BASE__', 'https://federicobeck.github.io/deutsch-studio-pro/audio/')
   .replace('__AUDIO_KEYS_JSON__', audioKeysJson);
-const artifactScript = [dataModules, dataAdvanced, artifactEngine].join('\n\n');
+const artifactScript = [dataModules, dataAdvanced, dataFundamente, artifactEngine].join('\n\n');
 const artifactHtml = `<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -240,7 +251,7 @@ fs.writeFileSync(ARTIFACT, artifactHtml);
 const portableEngine = engine
   .replace('__AUDIO_BASE__', 'audio/')
   .replace('__AUDIO_KEYS_JSON__', audioKeysJson);
-const portableScript = [dataModules, dataAdvanced, portableEngine].join('\n\n');
+const portableScript = [dataModules, dataAdvanced, dataFundamente, portableEngine].join('\n\n');
 
 const baseThemeCss = `    :root {
       --background: #f6f5f0;

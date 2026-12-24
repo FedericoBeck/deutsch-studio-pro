@@ -10,5 +10,7 @@ Plataforma interactiva personal para mantener y llevar el alemán desde **B2 has
   4. **Nominalstil, Partizipien & Konjunktiv I/II** (compresión estilística y estilo indirecto)
   5. **Verben mit Präpositionen & da-/wo-** (32 verbos B2/C1 con caso exacto + adverbios pronominales)
   6. **Sprech-Labor & Redewendungen** (18 pistas de Shadowing con grabadora local, 90s-Monolog con 190.000+ combinaciones de restricciones C1 y 28 modismos)
-- **Espacio aparte:** **⚡ Tages-Mix ∞** (interleaving automático rotando entre los 6 módulos con revancha espaciada en 2 turnos).
+- **Espacios aparte:**
+  - **⚡ Tages-Mix ∞** (interleaving automático rotando entre los 6 módulos B2→C2 con revancha espaciada en 2 turnos).
+  - **🧱 A1→C2 (∞)** (repaso integral de todos los niveles: tablas maestras `RESE NESE MRMN SRSR`, pronombres personales/reflexivos, Dativ vs. Akkusativ & Wechselpräpositionen, Adjektive & Relativpronomen, Zeiten & Passiv y Mega-Mix A1→C2).
 - **Audio neural dual:** alternancia automática entre `de-DE-TanjaNeural` y `de-DE-ConradNeural` (`0.85x / 1.0x / 1.15x`).

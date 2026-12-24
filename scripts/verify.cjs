@@ -75,19 +75,20 @@ function testHtml(label, html, expectedBase) {
   });
   vm.runInContext(script, ctx, { filename: label });
 
-  const b = vm.runInContext('({ MODULES, BADGES, RANKS, AUDIO_BASE, AUDIO_KEYS, SHADOWING_TRACKS, REDEWENDUNGEN_BANK, SPRACHPERLEN, state, switchModule, switchTab, openTagesMix, handleDrillChoice, nextDrillCard, nextPartikelDrill, nextTonDuell, nextFvgDrill, nextFvgMirror, nextKonnektorDrill, nextKonnektorMixer, nextSyntaxDrill, nextSyntaxMirror, nextRektionDrill, nextDaWoDrill, nextRedewendungDrill, nextMonologMission, nextTagesMixCard, hashPhrase })', ctx);
+  const b = vm.runInContext('({ MODULES, FUNDAMENTE_META, BADGES, RANKS, AUDIO_BASE, AUDIO_KEYS, SHADOWING_TRACKS, REDEWENDUNGEN_BANK, SPRACHPERLEN, state, switchModule, switchTab, openTagesMix, openFundamente, handleDrillChoice, nextDrillCard, nextPartikelDrill, nextTonDuell, nextFvgDrill, nextFvgMirror, nextKonnektorDrill, nextKonnektorMixer, nextSyntaxDrill, nextSyntaxMirror, nextRektionDrill, nextDaWoDrill, nextRedewendungDrill, nextFundPronomenDrill, nextFundKasusDrill, nextFundAdjektivDrill, nextFundZeitenDrill, nextMegaMixCard, nextMonologMission, nextTagesMixCard, hashPhrase })', ctx);
 
   // 1. Structure counts
   assert.strictEqual(b.MODULES.length, 6, `${label}: expected 6 curriculum modules`);
   assert.strictEqual(b.RANKS.length, 6, `${label}: expected 6 ranks`);
-  assert.strictEqual(b.BADGES.length, 18, `${label}: expected 18 badges`);
+  assert.strictEqual(b.BADGES.length, 20, `${label}: expected 20 badges`);
   assert.strictEqual(b.SHADOWING_TRACKS.length, 18, `${label}: expected 18 shadowing tracks`);
   assert.strictEqual(b.SPRACHPERLEN.length, 30, `${label}: expected 30 Sprachperlen`);
   assert.strictEqual(b.AUDIO_BASE, expectedBase, `${label}: unexpected AUDIO_BASE`);
 
-  // 2. #topic-switcher must contain strictly the 6 curriculum modules (NEVER tagesmix)
+  // 2. #topic-switcher must contain strictly the 6 curriculum modules (NEVER tagesmix or fundamente)
   const swHtml = dom.document.getElementById('topic-switcher').innerHTML;
   assert(!swHtml.includes('data-mod-id="tagesmix"'), `${label}: tagesmix must stay apart from #topic-switcher`);
+  assert(!swHtml.includes('data-mod-id="fundamente"'), `${label}: fundamente must stay apart from #topic-switcher`);
   for (const m of b.MODULES) {
     assert(swHtml.includes(`data-mod-id="${m.id}"`), `${label}: missing module ${m.id} in switcher`);
   }
@@ -107,6 +108,16 @@ function testHtml(label, html, expectedBase) {
   b.openTagesMix();
   assert.strictEqual(b.state.isTagesMix, false, `${label}: second openTagesMix must return to module`);
 
+  // Standalone A1->C2 Fundamente hub & all 6 tabs
+  b.openFundamente();
+  assert.strictEqual(b.state.isFundamente, true, `${label}: openFundamente must activate Fundamente`);
+  for (const ft of b.FUNDAMENTE_META.tabs) {
+    b.switchTab(ft.id);
+    assert(view.innerHTML.length > 100, `${label}/fundamente/${ft.id} rendered empty`);
+  }
+  b.openFundamente();
+  assert.strictEqual(b.state.isFundamente, false, `${label}: second openFundamente must return to module`);
+
   // 4. Test all generators x100 + strict anti-spoiler guard
   const drillGens = [
     ['partikel', () => b.nextPartikelDrill(new Set())],
@@ -116,7 +127,11 @@ function testHtml(label, html, expectedBase) {
     ['syntax', () => b.nextSyntaxDrill(new Set())],
     ['rektion', () => b.nextRektionDrill(new Set())],
     ['dawo', () => b.nextDaWoDrill(new Set())],
-    ['redewendung', () => b.nextRedewendungDrill(new Set())]
+    ['redewendung', () => b.nextRedewendungDrill(new Set())],
+    ['fund_pronomen', () => b.nextFundPronomenDrill(new Set())],
+    ['fund_kasus', () => b.nextFundKasusDrill(new Set())],
+    ['fund_adjektiv', () => b.nextFundAdjektivDrill(new Set())],
+    ['fund_zeiten', () => b.nextFundZeitenDrill(new Set())]
   ];
   for (const [name, gen] of drillGens) {
     for (let i = 0; i < 100; i++) {
@@ -139,6 +154,16 @@ function testHtml(label, html, expectedBase) {
     const card = b.nextTagesMixCard(tmSeen, prevMod);
     assert.notStrictEqual(card.fromModule, prevMod, `${label}: Tages-Mix repeated module consecutively (${prevMod})`);
     prevMod = card.fromModule;
+  }
+
+  // 5b. Mega-Mix A1->C2 interleaving: zero consecutive same-bucket cards + valid CEFR tag
+  let prevBucket = '';
+  const mmSeen = new Set();
+  for (let i = 0; i < 60; i++) {
+    const mc = b.nextMegaMixCard(mmSeen, prevBucket);
+    assert.notStrictEqual(mc.megaBucket, prevBucket, `${label}: Mega-Mix repeated bucket consecutively (${prevBucket})`);
+    assert(/^(A1|A2|B1|B2|C1|C2)$/.test(mc.cefr), `${label}: invalid CEFR tag "${mc.cefr}"`);
+    prevBucket = mc.megaBucket;
   }
 
   // 6. Monolog missions: 30 draws with 3 distinct C1 constraints

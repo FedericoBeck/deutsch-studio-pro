@@ -70,6 +70,10 @@ function createFreshMastery() {
     out[m.id] = {};
     m.skills.forEach(s => { out[m.id][s.id] = { right: 0, total: 0 }; });
   });
+  if (typeof FUNDAMENTE_META !== 'undefined') {
+    out[FUNDAMENTE_META.id] = {};
+    FUNDAMENTE_META.skills.forEach(s => { out[FUNDAMENTE_META.id][s.id] = { right: 0, total: 0 }; });
+  }
   return out;
 }
 
@@ -112,6 +116,8 @@ const BADGES = [
   { id: 'mono-3', icon: '🎤', title: 'Redner-Warmup', tier: 'silver', desc: 'Completá 3 monólogos de 90 segundos.', goal: 3, getProgress: st => st.monologCount },
   { id: 'mono-10', icon: '🗣️', title: 'Freisprecher C2', tier: 'gold', desc: 'Completá 10 monólogos con restricciones C1.', goal: 10, getProgress: st => st.monologCount },
   { id: 'interleave-25', icon: '⚡', title: 'Tages-Mix Champion', tier: 'gold', desc: 'Resolvé 25 ejercicios en modo Tages-Mix (Interleaving).', goal: 25, getProgress: st => st.tagesMixSolved },
+  { id: 'pronomen-pro', icon: '👤', title: 'Pronomen-Meister', tier: 'gold', desc: 'Sumá 12 aciertos en Pronombres (Nom/Akk/Dat/Refl).', goal: 12, getProgress: () => (state.masteryByMod.fundamente && state.masteryByMod.fundamente['fund-pronomen'] ? state.masteryByMod.fundamente['fund-pronomen'].right : 0) },
+  { id: 'kasus-meister', icon: '⚔️', title: 'Kasus-Champion', tier: 'gold', desc: 'Sumá 15 aciertos en Dativ vs. Akkusativ & Wechselpräpositionen.', goal: 15, getProgress: () => (state.masteryByMod.fundamente && state.masteryByMod.fundamente['fund-kasus'] ? state.masteryByMod.fundamente['fund-kasus'].right : 0) },
   { id: 'all-6', icon: '👑', title: 'Vollblut-Germanist', tier: 'platinum', desc: 'Lográ aciertos en los 6 módulos.', goal: 6, getProgress: () => MODULES.filter(m => modRight(m.id) > 0).length }
 ];
 
@@ -123,7 +129,9 @@ const state = {
   lastModuleId: 'partikeln',
   activeTab: 'kompass',
   isTagesMix: false,
+  isFundamente: false,
   showVitrina: false,
+  lastMegaMixBucket: '',
   xp: 0,
   streak: 0,
   dailyDate: todayKey(),
@@ -252,6 +260,15 @@ function loadState() {
           });
         }
       });
+      if (typeof FUNDAMENTE_META !== 'undefined' && d.masteryByMod[FUNDAMENTE_META.id]) {
+        if (!state.masteryByMod[FUNDAMENTE_META.id]) state.masteryByMod[FUNDAMENTE_META.id] = {};
+        FUNDAMENTE_META.skills.forEach(s => {
+          const x = d.masteryByMod[FUNDAMENTE_META.id][s.id];
+          state.masteryByMod[FUNDAMENTE_META.id][s.id] = (x && typeof x.right === 'number' && typeof x.total === 'number')
+            ? { right: x.right, total: x.total }
+            : { right: 0, total: 0 };
+        });
+      }
     }
     if (d.stats && typeof d.stats === 'object') {
       state.stats = { ...createFreshStats(), ...d.stats };
@@ -685,6 +702,15 @@ function drawDrillForTab(tabId) {
     state.lastTagesMixMod = c.fromModule || '';
     return c;
   }
+  if (tabId === 'fund_pronomen') return nextFundPronomenDrill(state.seenKeys);
+  if (tabId === 'fund_kasus') return nextFundKasusDrill(state.seenKeys);
+  if (tabId === 'fund_adjektiv') return nextFundAdjektivDrill(state.seenKeys);
+  if (tabId === 'fund_zeiten') return nextFundZeitenDrill(state.seenKeys);
+  if (tabId === 'fund_megamix') {
+    const c = nextMegaMixCard(state.seenKeys, state.lastMegaMixBucket);
+    state.lastMegaMixBucket = c.megaBucket || '';
+    return c;
+  }
   if (tabId === 'part_drill') return nextPartikelDrill(state.seenKeys);
   if (tabId === 'part_ton') return nextTonDuell(state.seenKeys);
   if (tabId === 'fvg_drill') return nextFvgDrill(state.seenKeys);
@@ -780,7 +806,7 @@ function applyTheme() {
 }
 
 function renderHeaderStats() {
-  const mod = state.isTagesMix ? TAGESMIX_META : currentModule();
+  const mod = state.isTagesMix ? TAGESMIX_META : (state.isFundamente ? FUNDAMENTE_META : currentModule());
   const badgeEl = document.getElementById('topic-header-badge');
   const subEl = document.getElementById('topic-header-subtitle');
   if (badgeEl) badgeEl.textContent = mod.badge;
@@ -816,6 +842,14 @@ function renderHeaderStats() {
     mixBtn.style.color = activeMix ? 'var(--primary-foreground)' : 'var(--foreground)';
   }
 
+  const fundBtn = document.getElementById('btn-fundamente-open');
+  if (fundBtn) {
+    const activeFund = state.isFundamente && !state.showVitrina;
+    fundBtn.style.borderColor = 'var(--chart-2)';
+    fundBtn.style.background = activeFund ? 'var(--chart-2)' : 'var(--secondary)';
+    fundBtn.style.color = activeFund ? 'var(--primary-foreground)' : 'var(--foreground)';
+  }
+
   const modeBtn = document.getElementById('btn-mode-toggle');
   if (modeBtn) modeBtn.textContent = state.turboMode ? '⚡ Turbo (15s)' : '🎓 Sin reloj';
 
@@ -835,7 +869,7 @@ function renderHeaderStats() {
   const switcher = document.getElementById('topic-switcher');
   if (switcher) {
     switcher.innerHTML = MODULES.map(m => {
-      const act = !state.isTagesMix && !state.showVitrina && m.id === state.activeModuleId;
+      const act = !state.isTagesMix && !state.isFundamente && !state.showVitrina && m.id === state.activeModuleId;
       const done = modRight(m.id);
       return `
         <button type="button" data-mod-id="${m.id}"
@@ -860,7 +894,7 @@ function renderHeaderStats() {
         </div>
       `;
     } else {
-      const cm = currentModule();
+      const cm = state.isFundamente ? FUNDAMENTE_META : currentModule();
       const tm = state.masteryByMod[cm.id] || {};
       strip.innerHTML = cm.skills.map(s => {
         const x = tm[s.id] || { right: 0, total: 0 };
@@ -884,7 +918,7 @@ function renderTabs() {
     nav.innerHTML = '';
     return;
   }
-  const mod = currentModule();
+  const mod = state.isFundamente ? FUNDAMENTE_META : currentModule();
   if (!mod.tabs.some(t => t.id === state.activeTab)) state.activeTab = mod.tabs[0].id;
   nav.innerHTML = mod.tabs.map(t => {
     const act = t.id === state.activeTab;
@@ -900,6 +934,7 @@ function switchModule(modId) {
   stopDeAudio();
   state.showVitrina = false;
   state.isTagesMix = false;
+  state.isFundamente = false;
   state.activeModuleId = modId;
   state.lastModuleId = modId;
   const mod = currentModule();
@@ -918,6 +953,7 @@ function openTagesMix() {
   clearAllTimers();
   stopDeAudio();
   state.showVitrina = false;
+  state.isFundamente = false;
   if (state.isTagesMix) {
     switchModule(state.lastModuleId || 'partikeln');
     return;
@@ -932,11 +968,32 @@ function openTagesMix() {
   renderView();
 }
 
+function openFundamente() {
+  clearAllTimers();
+  stopDeAudio();
+  state.showVitrina = false;
+  state.isTagesMix = false;
+  if (state.isFundamente) {
+    switchModule(state.lastModuleId || 'partikeln');
+    return;
+  }
+  state.isFundamente = true;
+  state.activeTab = 'fund_kompass';
+  state.activeDrill = null;
+  state.drillReviewQueue = [];
+  resetDrillCard();
+  renderHeaderStats();
+  renderTabs();
+  renderView();
+}
+
 function switchTab(tabId) {
   clearAllTimers();
   stopDeAudio();
   state.showVitrina = false;
   state.isTagesMix = false;
+  const isFundTab = FUNDAMENTE_META.tabs.some(t => t.id === tabId);
+  state.isFundamente = isFundTab;
   state.activeTab = tabId;
   state.activeDrill = null;
   state.activeMirror = null;
@@ -952,12 +1009,97 @@ function renderView() {
   if (!c) return;
   if (state.showVitrina) { renderVitrina(c); return; }
   if (state.isTagesMix) { renderInfiniteDrill(c, 'tagesmix'); return; }
+  if (state.activeTab === 'fund_kompass') { renderFundamenteKompass(c); return; }
   if (state.activeTab === 'kompass') renderKompass(c);
   else if (state.activeTab === 'fvg_mirror' || state.activeTab === 'syn_mirror') renderMirror(c, state.activeTab);
   else if (state.activeTab === 'konn_mixer') renderMixer(c);
   else if (state.activeTab === 'shadowing') renderShadowing(c);
   else if (state.activeTab === 'monolog') renderMonolog(c);
   else renderInfiniteDrill(c, state.activeTab);
+}
+
+// -------------------------------------------------------------------------
+// VIEW 1B: FUNDAMENTE KOMPASS (A1 -> C2 MASTER TABLES)
+// -------------------------------------------------------------------------
+function renderFundamenteKompass(container) {
+  container.innerHTML = `
+    <div class="space-y-4 anim-pop">
+      <section class="bg-[var(--card)] border-2 rounded-2xl p-4 sm:p-5 space-y-3" style="border-color: var(--chart-2);">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider" style="color: var(--chart-2);">🧱 Repaso Integral · A1 → C2</div>
+            <h2 class="text-lg sm:text-xl font-bold">Tablas Maestras: Casos, Pronombres & Verbos trampa</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Consultalas rápido antes de entrar a cualquier tanda infinita.</p>
+          </div>
+          <button type="button" id="btn-fund-back" class="px-3 py-1.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold cursor-pointer">← Volver a B2→C2</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          ${FUNDAMENTE_META.tabs.filter(t => t.id !== 'fund_kompass').map(t => `
+            <button type="button" data-fund-go="${t.id}" class="px-3.5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer text-left">
+              ${t.label} →
+            </button>
+          `).join('')}
+        </div>
+      </section>
+
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3">
+        <h3 class="text-sm sm:text-base font-bold">1. Los 4 Casos · Regla mnemotécnica RESE · NESE · MRMN · SRSR</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          ${KASUS_TABLE.map(k => `
+            <div class="p-3 rounded-xl bg-[var(--secondary)] border border-[var(--border)] space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold">${escapeHtml(k.kasus)}</span>
+                <span class="px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-xs font-bold text-[var(--primary)]">${k.code}</span>
+              </div>
+              <div class="text-xs text-[var(--muted-foreground)]">
+                💙 <strong>${k.m}</strong> · ❤️ <strong>${k.f}</strong> · 💚 <strong>${k.n}</strong> · 💛 <strong>${k.pl}</strong>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </section>
+
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3">
+        <h3 class="text-sm sm:text-base font-bold">2. Pronombres personales y reflexivos (Nom / Akk / Dat / Refl.)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          ${PRONOMEN_TABLE.map(p => `
+            <div class="p-3 rounded-xl bg-[var(--secondary)] border border-[var(--border)] space-y-0.5">
+              <div class="text-xs font-bold text-[var(--primary)]">${escapeHtml(p.nom)}</div>
+              <div class="text-xs">Akk: <strong>${escapeHtml(p.akk)}</strong> · Dat: <strong>${escapeHtml(p.dat)}</strong></div>
+              <div class="text-xs text-[var(--muted-foreground)]">Refl: ${escapeHtml(p.refl)} · ${escapeHtml(p.note)}</div>
+            </div>
+          `).join('')}
+        </div>
+      </section>
+
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3">
+        <h3 class="text-sm sm:text-base font-bold">3. Pares trampa: ¿Akkusativ o Dativ?</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          ${DATIV_AKK_VERBS_REF.map(row => `
+            <div class="p-3 rounded-xl bg-[var(--secondary)] border border-[var(--border)] space-y-1.5">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span><strong>${escapeHtml(row.akk)}:</strong> ${escapeHtml(row.akkEx)}</span>
+                ${guideBtn(row.akkEx)}
+              </div>
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span><strong>${escapeHtml(row.dat)}:</strong> ${escapeHtml(row.datEx)}</span>
+                ${guideBtn(row.datEx)}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </section>
+    </div>
+  `;
+  const bk = document.getElementById('btn-fund-back');
+  if (bk) bk.addEventListener('click', () => switchModule(state.lastModuleId || 'partikeln'));
+  container.querySelectorAll('[data-fund-go]').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.fundGo));
+  });
+  container.querySelectorAll('[data-speak]').forEach(btn => {
+    btn.addEventListener('click', () => speakDe(btn.dataset.speak));
+  });
 }
 
 // -------------------------------------------------------------------------
@@ -1078,21 +1220,23 @@ function renderInfiniteDrill(container, tabId) {
   const item = state.activeDrill;
   if (!item) return;
   const resolved = state.drillResolved;
-  const modMeta = MODULES.find(m => m.id === item.moduleId) || MODULES[0];
+  const modMeta = item.moduleId === 'fundamente' ? FUNDAMENTE_META : (MODULES.find(m => m.id === item.moduleId) || MODULES[0]);
+  const isMega = tabId === 'fund_megamix';
 
   container.innerHTML = `
     <div class="space-y-4 anim-pop">
       <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2">
-          <span class="text-sm sm:text-base font-bold">${state.isTagesMix ? '⚡ Tages-Mix · Interleaving (∞)' : `${modMeta.icon} ${escapeHtml(modMeta.shortTitle)} (∞)`}</span>
-          ${state.isTagesMix ? `<span class="px-2.5 py-0.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">${modMeta.icon} ${escapeHtml(modMeta.shortTitle)}</span>` : ''}
+          <span class="text-sm sm:text-base font-bold">${state.isTagesMix ? '⚡ Tages-Mix · Interleaving (∞)' : (isMega ? '🌍 Mega-Mix A1 → C2 (∞)' : `${modMeta.icon} ${escapeHtml(modMeta.shortTitle)} (∞)`)}</span>
+          ${item.cefr ? `<span class="px-2 py-0.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold">${escapeHtml(item.cefr)}</span>` : ''}
+          ${(state.isTagesMix || isMega) ? `<span class="px-2.5 py-0.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">${modMeta.icon} ${escapeHtml(modMeta.shortTitle)}</span>` : ''}
           ${state.drillIsReview ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold text-[var(--primary-foreground)]" style="background: var(--chart-3);">🔁 Revancha espaciada</span>` : ''}
         </div>
         <div class="flex flex-wrap items-center gap-2 text-xs">
           ${state.turboMode && !resolved ? `<span id="turbo-badge" class="px-2.5 py-1 rounded-lg border font-bold tabular-nums" style="border-color: var(--warning);">⏱️ ${state.qTimerSeconds}s</span>` : ''}
           <span class="px-2.5 py-1 rounded-lg bg-[var(--secondary)] border border-[var(--border)] font-bold tabular-nums">Reto #${state.drillCount}</span>
           ${state.drillReviewQueue.length > 0 ? `<span class="px-2.5 py-1 rounded-lg bg-[var(--secondary)] border border-[var(--border)] font-bold tabular-nums">🔁 ${state.drillReviewQueue.length}</span>` : ''}
-          ${state.isTagesMix ? `<button type="button" id="btn-mix-exit" class="px-2.5 py-1 rounded-lg bg-[var(--secondary)] border border-[var(--border)] font-semibold cursor-pointer">← Volver a módulos</button>` : ''}
+          ${(state.isTagesMix || state.isFundamente) ? `<button type="button" id="btn-mix-exit" class="px-2.5 py-1 rounded-lg bg-[var(--secondary)] border border-[var(--border)] font-semibold cursor-pointer">← Volver a B2→C2</button>` : ''}
         </div>
       </section>
 
@@ -1642,6 +1786,7 @@ function bindGlobalControls() {
     showToast(`🦉 Otto: ${tip}`);
   });
   on('btn-tagesmix-open', 'click', openTagesMix);
+  on('btn-fundamente-open', 'click', openFundamente);
   on('btn-badges-open', 'click', () => {
     clearAllTimers();
     state.showVitrina = !state.showVitrina;
