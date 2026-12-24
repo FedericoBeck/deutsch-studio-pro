@@ -188,5 +188,25 @@ function testHtml(label, html, expectedBase) {
 }
 
 testHtml('deutsch-studio-pro.html (artifact)', fs.readFileSync(ARTIFACT, 'utf8'), 'https://federicobeck.github.io/deutsch-studio-pro/audio/');
-testHtml('index.html (portable)', fs.readFileSync(PORTABLE, 'utf8'), 'audio/');
+const portableHtmlStr = fs.readFileSync(PORTABLE, 'utf8');
+testHtml('index.html (portable)', portableHtmlStr, 'audio/');
+
+// PWA verification
+const manifestPath = path.join(ROOT, 'manifest.webmanifest');
+assert(fs.existsSync(manifestPath), 'Missing manifest.webmanifest');
+const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+assert.strictEqual(manifest.display, 'standalone', 'manifest display must be standalone');
+for (const icon of (manifest.icons || [])) {
+  const iconPath = path.join(ROOT, icon.src);
+  assert(fs.existsSync(iconPath) && fs.statSync(iconPath).size > 1000, `Missing/small icon: ${icon.src}`);
+}
+assert(fs.existsSync(path.join(ROOT, 'icons', 'apple-touch-icon.png')), 'Missing apple-touch-icon.png');
+assert(fs.existsSync(path.join(ROOT, 'sw.js')), 'Missing sw.js');
+assert(portableHtmlStr.includes('rel="manifest"'), 'portable missing manifest link');
+assert(portableHtmlStr.includes('apple-mobile-web-app-capable'), 'portable missing iOS web-app meta');
+assert(portableHtmlStr.includes('apple-touch-icon'), 'portable missing apple-touch-icon link');
+assert(portableHtmlStr.includes('id="btn-install-app"'), 'portable missing #btn-install-app');
+assert(portableHtmlStr.includes('serviceWorker.register'), 'portable missing serviceWorker.register');
+console.log('PASS: PWA manifest, Otto PNG icons, sw.js & install prompt verified');
+
 console.log('ALL DEUTSCH-STUDIO PRO VERIFICATION CHECKS PASSED!');

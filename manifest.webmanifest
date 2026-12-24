@@ -1,0 +1,25 @@
+{
+  "name": "Deutsch-Studio Pro · B2 → C2",
+  "short_name": "Deutsch Pro",
+  "description": "Plataforma diaria de alemán B2→C2 con Otto: Modalpartikeln, Funktionsverbgefüge, Shadowing y 90s-Monolog.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#1d4e89",
+  "background_color": "#f6f5f0",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -154,6 +154,11 @@ const bodyHtml = `<body class="bg-[var(--background)] text-[var(--foreground)] a
             class="px-2.5 py-2 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)] cursor-pointer">
             🌙 Oscuro
           </button>
+          <button id="btn-install-app" type="button"
+            class="px-2.5 py-2 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)] cursor-pointer"
+            title="Instalar Deutsch-Studio Pro como app en tu celular">
+            📲 App
+          </button>
           <button id="btn-reset-toggle" type="button"
             class="px-2.5 py-2 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)] cursor-pointer">
             🗑️ Reset
@@ -172,6 +177,15 @@ const bodyHtml = `<body class="bg-[var(--background)] text-[var(--foreground)] a
           <button id="btn-reset-cancel" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--card)] border border-[var(--border)] cursor-pointer">Cancelar</button>
           <button id="btn-reset-confirm" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold text-[var(--primary-foreground)] cursor-pointer" style="background: var(--error);">Sí, resetear</button>
         </div>
+      </div>
+
+      <div id="install-guide-bar" class="hidden p-3 rounded-xl border bg-[var(--secondary)] flex flex-wrap items-center justify-between gap-2 anim-pop" style="border-color: var(--primary);">
+        <div class="text-xs leading-relaxed">
+          <strong>📲 Instalar en tu celular (pantalla completa + offline):</strong><br/>
+          🍎 <strong>iPhone (Safari):</strong> tocá <strong>Compartir ⬆️</strong> → <strong>Agregar a pantalla de inicio</strong>.<br/>
+          🤖 <strong>Android (Chrome):</strong> tocá el menú <strong>⋮</strong> → <strong>Instalar app</strong> (o <strong>Agregar a pantalla principal</strong>).
+        </div>
+        <button id="btn-install-guide-close" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--card)] border border-[var(--border)] cursor-pointer">✕</button>
       </div>
 
       <div id="header-toast" class="hidden px-3 py-2 rounded-xl border text-xs font-semibold anim-pop" style="border-color: var(--success); background: var(--secondary);"></div>
@@ -261,7 +275,7 @@ const baseThemeCss = `    :root {
       --chart-3: #f59e0b;
     }
     *, *::before, *::after { box-sizing: border-box; }
-    html, body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--background); color: var(--foreground); margin: 0; padding: 0; }
+    html, body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--background); color: var(--foreground); margin: 0; padding: 0; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
     button { font: inherit; color: inherit; }`;
 
 const UTILS = {
@@ -426,7 +440,14 @@ const portableHtml = `<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1d4e89" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Deutsch Pro" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <title>Deutsch-Studio Pro · B2 → C2</title>
   <style>
 ${baseThemeCss}

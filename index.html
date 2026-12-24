@@ -2,7 +2,14 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1d4e89" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Deutsch Pro" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <title>Deutsch-Studio Pro · B2 → C2</title>
   <style>
     :root {
@@ -38,7 +45,7 @@
       --chart-3: #f59e0b;
     }
     *, *::before, *::after { box-sizing: border-box; }
-    html, body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--background); color: var(--foreground); margin: 0; padding: 0; }
+    html, body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--background); color: var(--foreground); margin: 0; padding: 0; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
     button { font: inherit; color: inherit; }
     .bg-\[var\(--background\)\] { background-color: var(--background); }
     .text-\[var\(--foreground\)\] { color: var(--foreground); }
@@ -108,6 +115,8 @@
     .hidden { display: none !important; }
     .p-3 { padding: 0.75rem; }
     .rounded-lg { border-radius: 0.5rem; }
+    .leading-relaxed { line-height: 1.625; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
     .overflow-x-auto { overflow-x: auto; }
     .whitespace-nowrap { white-space: nowrap; }
     .pt-1 { padding-top: 0.25rem; }
@@ -128,8 +137,6 @@
     .space-y-2 > * + * { margin-top: 0.5rem; }
     .p-2\.5 { padding: 0.625rem; }
     .space-y-1 > * + * { margin-top: 0.25rem; }
-    .leading-relaxed { line-height: 1.625; }
-    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
     .bg-transparent { background-color: transparent; }
     .border-transparent { border-color: transparent; }
     .transition { transition: all 0.16s ease; }
@@ -255,6 +262,11 @@
             class="px-2.5 py-2 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)] cursor-pointer">
             🌙 Oscuro
           </button>
+          <button id="btn-install-app" type="button"
+            class="px-2.5 py-2 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)] cursor-pointer"
+            title="Instalar Deutsch-Studio Pro como app en tu celular">
+            📲 App
+          </button>
           <button id="btn-reset-toggle" type="button"
             class="px-2.5 py-2 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)] cursor-pointer">
             🗑️ Reset
@@ -273,6 +285,15 @@
           <button id="btn-reset-cancel" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--card)] border border-[var(--border)] cursor-pointer">Cancelar</button>
           <button id="btn-reset-confirm" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold text-[var(--primary-foreground)] cursor-pointer" style="background: var(--error);">Sí, resetear</button>
         </div>
+      </div>
+
+      <div id="install-guide-bar" class="hidden p-3 rounded-xl border bg-[var(--secondary)] flex flex-wrap items-center justify-between gap-2 anim-pop" style="border-color: var(--primary);">
+        <div class="text-xs leading-relaxed">
+          <strong>📲 Instalar en tu celular (pantalla completa + offline):</strong><br/>
+          🍎 <strong>iPhone (Safari):</strong> tocá <strong>Compartir ⬆️</strong> → <strong>Agregar a pantalla de inicio</strong>.<br/>
+          🤖 <strong>Android (Chrome):</strong> tocá el menú <strong>⋮</strong> → <strong>Instalar app</strong> (o <strong>Agregar a pantalla principal</strong>).
+        </div>
+        <button id="btn-install-guide-close" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--card)] border border-[var(--border)] cursor-pointer">✕</button>
       </div>
 
       <div id="header-toast" class="hidden px-3 py-2 rounded-xl border text-xs font-semibold anim-pop" style="border-color: var(--success); background: var(--secondary);"></div>
@@ -2831,6 +2852,21 @@ function bindGlobalControls() {
     renderHeaderStats();
   });
   on('btn-perle-fact', 'click', openManualSprachperle);
+  on('btn-install-app', 'click', () => {
+    if (deferredInstallPrompt && typeof deferredInstallPrompt.prompt === 'function') {
+      deferredInstallPrompt.prompt();
+      deferredInstallPrompt.userChoice
+        .then(() => { deferredInstallPrompt = null; })
+        .catch(() => { deferredInstallPrompt = null; });
+    } else {
+      const guide = document.getElementById('install-guide-bar');
+      if (guide) guide.classList.toggle('hidden');
+    }
+  });
+  on('btn-install-guide-close', 'click', () => {
+    const guide = document.getElementById('install-guide-bar');
+    if (guide) guide.classList.add('hidden');
+  });
   on('btn-reset-toggle', 'click', () => { state.confirmReset = !state.confirmReset; renderHeaderStats(); });
   on('btn-reset-cancel', 'click', () => { state.confirmReset = false; renderHeaderStats(); });
   on('btn-reset-confirm', 'click', resetAllHistory);
@@ -2851,9 +2887,40 @@ function bindGlobalControls() {
   });
 }
 
+let deferredInstallPrompt = null;
+function initPwa() {
+  try {
+    const isStandalone = (typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches)
+      || (typeof navigator !== 'undefined' && navigator.standalone === true);
+    const installBtn = document.getElementById('btn-install-app');
+    if (installBtn && isStandalone) installBtn.classList.add('hidden');
+
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('beforeinstallprompt', e => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (installBtn && !isStandalone) installBtn.classList.remove('hidden');
+      });
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        if (installBtn) installBtn.classList.add('hidden');
+        const guide = document.getElementById('install-guide-bar');
+        if (guide) guide.classList.add('hidden');
+        showToast('📲 ¡Deutsch-Studio Pro instalada en tu pantalla de inicio!');
+      });
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.serviceWorker && typeof navigator.serviceWorker.register === 'function'
+        && typeof window !== 'undefined' && window.location && /^https?:/.test(window.location.protocol || '')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  } catch (e) {}
+}
+
 loadState();
 applyTheme();
 bindGlobalControls();
+initPwa();
 renderHeaderStats();
 renderTabs();
 renderView();

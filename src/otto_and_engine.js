@@ -1675,6 +1675,21 @@ function bindGlobalControls() {
     renderHeaderStats();
   });
   on('btn-perle-fact', 'click', openManualSprachperle);
+  on('btn-install-app', 'click', () => {
+    if (deferredInstallPrompt && typeof deferredInstallPrompt.prompt === 'function') {
+      deferredInstallPrompt.prompt();
+      deferredInstallPrompt.userChoice
+        .then(() => { deferredInstallPrompt = null; })
+        .catch(() => { deferredInstallPrompt = null; });
+    } else {
+      const guide = document.getElementById('install-guide-bar');
+      if (guide) guide.classList.toggle('hidden');
+    }
+  });
+  on('btn-install-guide-close', 'click', () => {
+    const guide = document.getElementById('install-guide-bar');
+    if (guide) guide.classList.add('hidden');
+  });
   on('btn-reset-toggle', 'click', () => { state.confirmReset = !state.confirmReset; renderHeaderStats(); });
   on('btn-reset-cancel', 'click', () => { state.confirmReset = false; renderHeaderStats(); });
   on('btn-reset-confirm', 'click', resetAllHistory);
@@ -1695,9 +1710,40 @@ function bindGlobalControls() {
   });
 }
 
+let deferredInstallPrompt = null;
+function initPwa() {
+  try {
+    const isStandalone = (typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches)
+      || (typeof navigator !== 'undefined' && navigator.standalone === true);
+    const installBtn = document.getElementById('btn-install-app');
+    if (installBtn && isStandalone) installBtn.classList.add('hidden');
+
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('beforeinstallprompt', e => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (installBtn && !isStandalone) installBtn.classList.remove('hidden');
+      });
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        if (installBtn) installBtn.classList.add('hidden');
+        const guide = document.getElementById('install-guide-bar');
+        if (guide) guide.classList.add('hidden');
+        showToast('📲 ¡Deutsch-Studio Pro instalada en tu pantalla de inicio!');
+      });
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.serviceWorker && typeof navigator.serviceWorker.register === 'function'
+        && typeof window !== 'undefined' && window.location && /^https?:/.test(window.location.protocol || '')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  } catch (e) {}
+}
+
 loadState();
 applyTheme();
 bindGlobalControls();
+initPwa();
 renderHeaderStats();
 renderTabs();
 renderView();
