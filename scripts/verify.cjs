@@ -6,8 +6,7 @@ const vm = require('vm');
 const path = require('path');
 const assert = require('assert');
 
-const ROOT = '/Users/federico/.gemini/antigravity/scratch/deutsch-studio-pro';
-const ARTIFACT = '/Users/federico/.gemini/antigravity/brain/b5a3a755-4564-403b-a9ad-78d86f98f750/deutsch-studio-pro.html';
+const ROOT = path.resolve(__dirname, '..');
 const PORTABLE = path.join(ROOT, 'index.html');
 const AUDIO_DIR = path.join(ROOT, 'audio');
 
@@ -212,7 +211,6 @@ function testHtml(label, html, expectedBase) {
   console.log(`PASS: ${label} (6 modules, Tages-Mix interleaving, 18 shadowing tracks, 30 Sprachperlen, ${b.AUDIO_KEYS.size} neural MP3s)`);
 }
 
-testHtml('deutsch-studio-pro.html (artifact)', fs.readFileSync(ARTIFACT, 'utf8'), 'https://federicobeck.github.io/deutsch-studio-pro/audio/');
 const portableHtmlStr = fs.readFileSync(PORTABLE, 'utf8');
 testHtml('index.html (portable)', portableHtmlStr, 'audio/');
 

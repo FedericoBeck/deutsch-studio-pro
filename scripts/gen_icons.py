@@ -1,7 +1,7 @@
 from pathlib import Path
 from PIL import Image, ImageDraw
 
-OUT_DIR = Path('/Users/federico/.gemini/antigravity/scratch/deutsch-studio-pro/icons')
+OUT_DIR = Path(__file__).resolve().parent.parent / 'icons'
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 def render_otto_icon(size: int) -> Image.Image:

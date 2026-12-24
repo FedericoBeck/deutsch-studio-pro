@@ -5,8 +5,7 @@ const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
 
-const ROOT = '/Users/federico/.gemini/antigravity/scratch/deutsch-studio-pro';
-const ARTIFACT = '/Users/federico/.gemini/antigravity/brain/b5a3a755-4564-403b-a9ad-78d86f98f750/deutsch-studio-pro.html';
+const ROOT = path.resolve(__dirname, '..');
 const PORTABLE = path.join(ROOT, 'index.html');
 const MANIFEST = path.join(ROOT, 'scripts', 'phrases_manifest.json');
 
@@ -223,31 +222,7 @@ const sharedAnimCss = `    .tab-strip::-webkit-scrollbar { height: 4px; }
     .otto-bob { animation: ottoBob 3s ease-in-out infinite; cursor: pointer; }
     .otto-eye { transform-box: fill-box; transform-origin: center; animation: ottoBlink 4.6s infinite; }`;
 
-// 2. Artifact HTML (Antigravity Tailwind preview — NO :root / bg-white / text-gray-* / dark:)
-const artifactEngine = engine
-  .replace('__AUDIO_BASE__', 'https://federicobeck.github.io/deutsch-studio-pro/audio/')
-  .replace('__AUDIO_KEYS_JSON__', audioKeysJson);
-const artifactScript = [dataModules, dataAdvanced, dataFundamente, artifactEngine].join('\n\n');
-const artifactHtml = `<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Deutsch-Studio Pro · B2 → C2</title>
-  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
-  <style>
-${sharedAnimCss}
-  </style>
-</head>
-${bodyHtml}
-  <script>
-${artifactScript}
-  </script>
-</body>
-</html>`;
-fs.writeFileSync(ARTIFACT, artifactHtml);
-
-// 3. Portable Zero-CDN Static CSS HTML (GitHub Pages)
+// 2. Portable Zero-CDN Static CSS HTML (GitHub Pages)
 const portableEngine = engine
   .replace('__AUDIO_BASE__', 'audio/')
   .replace('__AUDIO_KEYS_JSON__', audioKeysJson);
@@ -474,4 +449,4 @@ ${portableScript}
 </html>`;
 
 fs.writeFileSync(PORTABLE, portableHtml);
-console.log(`Built artifact (${ARTIFACT}) & portable (${PORTABLE}) with ${usedCss.length} static CSS rules.`);
+console.log(`Built ${PORTABLE} with ${usedCss.length} static CSS rules and ${manifest.length} audio keys.`);

@@ -3,8 +3,9 @@ import json
 from pathlib import Path
 import edge_tts
 
-MANIFEST = Path('/Users/federico/.gemini/antigravity/scratch/deutsch-studio-pro/scripts/phrases_manifest.json')
-AUDIO_DIR = Path('/Users/federico/.gemini/antigravity/scratch/deutsch-studio-pro/audio')
+ROOT = Path(__file__).resolve().parent.parent
+MANIFEST = ROOT / 'scripts' / 'phrases_manifest.json'
+AUDIO_DIR = ROOT / 'audio'
 VOICES = ['de-DE-TanjaNeural', 'de-DE-ConradNeural']
 CONCURRENCY = 8
 
