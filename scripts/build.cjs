@@ -39,17 +39,22 @@ function hashPhrase(str) {
 const ctx = vm.createContext({ Math, Set, Map, Array, Object, Number, String, Boolean, JSON, Date });
 vm.runInContext(
   dataModules + '\n' + dataAdvanced + '\n' + dataFundamente +
-  '\nvar __EXP = { PARTIKEL_REF, PARTIKEL_SCENARIOS, PARTIKEL_TON_DUELL, FVG_BANK, KONNEKTOR_DRILLS, KONNEKTOR_MIXER, SYNTAX_DRILLS, SYNTAX_MIRROR, REKTION_BANK, SHADOWING_TRACKS, REDEWENDUNGEN_BANK, SPRACHPERLEN, DATIV_AKK_VERBS_REF, FUND_PRONOMEN_DRILLS, FUND_KASUS_DRILLS, FUND_ADJEKTIV_DRILLS, FUND_ZEITEN_DRILLS };',
+  '\nvar __EXP = { PARTIKEL_REF, PARTIKEL_SCENARIOS, PARTIKEL_TON_DUELL, FVG_BANK, KONNEKTOR_DRILLS, KONNEKTOR_MIXER, SYNTAX_DRILLS, SYNTAX_MIRROR, REKTION_BANK, SHADOWING_TRACKS, REDEWENDUNGEN_BANK, SPRACHPERLEN, OTTO_MEMES, DATIV_AKK_VERBS_REF, FUND_PRONOMEN_DRILLS, FUND_KASUS_DRILLS, FUND_ADJEKTIV_DRILLS, FUND_ZEITEN_DRILLS };',
   ctx
 );
 
 const D = ctx.__EXP;
 const map = new Map();
-const add = raw => {
+const add = (raw, opts = null) => {
   const clean = normalizeSpeechText(String(raw || '').replace(/___/g, ''));
   if (!clean || clean.length < 2) return;
   const k = hashPhrase(clean);
-  if (!map.has(k)) map.set(k, clean);
+  if (!map.has(k)) {
+    const entry = { key: k, text: clean };
+    if (opts && opts.voice) entry.voice = opts.voice;
+    if (opts && opts.rate) entry.rate = opts.rate;
+    map.set(k, entry);
+  }
 };
 
 for (const p of D.PARTIKEL_REF) add(p.ex);
@@ -70,12 +75,13 @@ for (const r of D.REKTION_BANK) {
 for (const sh of D.SHADOWING_TRACKS) add(sh.cleanText);
 for (const rw of D.REDEWENDUNGEN_BANK) add(rw.ex);
 for (const sp of D.SPRACHPERLEN) add(sp.dePhrase);
+for (const om of D.OTTO_MEMES) add(om.de, { voice: 'de-DE-FlorianMultilingualNeural', rate: '+3%' });
 for (const da of D.DATIV_AKK_VERBS_REF) { add(da.akkEx); add(da.datEx); }
 for (const arr of [D.FUND_PRONOMEN_DRILLS, D.FUND_KASUS_DRILLS, D.FUND_ADJEKTIV_DRILLS, D.FUND_ZEITEN_DRILLS]) {
   for (const x of arr) add(x.tpl.replace('___', x.ans));
 }
 
-const manifest = [...map.entries()].map(([key, text]) => ({ key, text }));
+const manifest = [...map.values()];
 fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2));
 console.log(`Extracted ${manifest.length} unique German B2-C2 phrases -> scripts/phrases_manifest.json`);
 
@@ -85,11 +91,11 @@ const bodyHtml = `<body class="antialiased m-0 p-0">
   <div id="app" class="studio-frame">
     <aside class="studio-sidebar" aria-label="Navegación y progreso">
       <div class="studio-brand">
-        <button id="btn-otto-mascot" type="button" class="studio-orb" title="Tocá a Otto para un consejo de alemán C1/C2" aria-label="Otto, coach de alemán">
+        <button id="btn-otto-mascot" type="button" class="studio-orb" title="Tocá Klang para un meme alemán o frase de Umgangssprache" aria-label="Klang, memes y Umgangssprache">
           <span id="header-otto-svg"></span>
         </button>
         <div class="studio-brand-meta">
-          <div class="studio-wordmark">Deutsch-Studio Pro</div>
+          <div class="studio-wordmark">Klang</div>
           <div class="studio-brand-badges">
             <span class="studio-level-pill">🇩🇪 B2 → C2</span>
             <span id="header-rank-pill" class="studio-rank-pill">🧭 B2 · Solide Basis</span>
@@ -165,7 +171,7 @@ const bodyHtml = `<body class="antialiased m-0 p-0">
         <button id="btn-theme-toggle" type="button" class="studio-dock-btn" title="Cambiar entre modo claro y oscuro">
           🌙
         </button>
-        <button id="btn-install-app" type="button" class="studio-dock-btn" title="Instalar Deutsch-Studio Pro como app en tu celular">
+        <button id="btn-install-app" type="button" class="studio-dock-btn" title="Instalar Klang como app en tu celular">
           📲
         </button>
         <button id="btn-reset-toggle" type="button" class="studio-dock-btn studio-dock-danger" title="Resetear historial" aria-label="Resetear historial">
@@ -212,6 +218,7 @@ const bodyHtml = `<body class="antialiased m-0 p-0">
       </div>
     </div>
 
+    <aside id="otto-meme-host" aria-live="polite" class="hidden fixed bottom-4 left-4 right-4 sm:right-auto z-50 max-w-sm"></aside>
     <aside id="perle-popup-host" aria-live="polite" class="hidden fixed bottom-4 right-4 left-4 sm:left-auto z-50 max-w-sm"></aside>
   </div>`;
 
@@ -379,22 +386,22 @@ const atelierCss = `    /* === ATELIER BERLIN · 2-COLUMN STUDIO SHELL === */
       height: 2.95rem;
       flex: 0 0 2.95rem;
       border-radius: 9999px;
-      border: 1px solid var(--glass-stroke);
+      border: 1px solid rgba(255, 255, 255, 0.28);
       background:
-        radial-gradient(circle at 28% 22%, var(--glass-rim) 0%, transparent 46%),
-        radial-gradient(circle at 74% 82%, color-mix(in srgb, var(--accent-gold) 30%, transparent) 0%, transparent 56%),
-        radial-gradient(circle at 38% 54%, color-mix(in srgb, var(--primary) 26%, transparent) 0%, var(--glass-pill) 78%);
-      -webkit-backdrop-filter: blur(16px) saturate(175%);
-      backdrop-filter: blur(16px) saturate(175%);
-      box-shadow: inset 0 2px 3px var(--glass-rim), inset 0 -1px 2px var(--glass-rim-soft), var(--m3-elev-1);
+        radial-gradient(circle at 26% 18%, rgba(255, 255, 255, 0.34) 0%, transparent 42%),
+        radial-gradient(circle at 76% 84%, rgba(244, 193, 93, 0.28) 0%, transparent 50%),
+        radial-gradient(circle at 50% 42%, #1a5c49 0%, #0d2f25 68%, #091e18 100%);
+      -webkit-backdrop-filter: blur(18px) saturate(185%);
+      backdrop-filter: blur(18px) saturate(185%);
+      box-shadow: inset 0 1.5px 2.5px rgba(255, 255, 255, 0.42), inset 0 -2px 4px rgba(0, 0, 0, 0.34), 0 4px 14px rgba(10, 34, 27, 0.34);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       padding: 0;
       cursor: pointer;
-      transition: transform 0.16s ease, box-shadow 0.16s ease;
+      transition: transform 0.18s var(--ease-spring), box-shadow 0.18s ease;
     }
-    .studio-orb:hover { transform: translateY(-1px) scale(1.03); box-shadow: inset 0 2px 4px var(--glass-rim), var(--m3-elev-2); }
+    .studio-orb:hover { transform: translateY(-1px) scale(1.04); box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.52), inset 0 -2px 4px rgba(0, 0, 0, 0.3), 0 7px 20px rgba(26, 92, 73, 0.42); }
     .studio-orb:active { transform: translateY(1px) scale(0.98); }
     .studio-brand-meta { min-width: 0; flex: 1 1 0%; }
     .studio-wordmark {
@@ -886,7 +893,8 @@ const atelierCss = `    /* === ATELIER BERLIN · 2-COLUMN STUDIO SHELL === */
     }
     .studio-masthead::after,
     .studio-spotlight::after,
-    .studio-perle-card::after {
+    .studio-perle-card::after,
+    .studio-otto-meme-card::after {
       content: "";
       position: absolute;
       inset: 0;
@@ -1564,6 +1572,20 @@ const atelierCss = `    /* === ATELIER BERLIN · 2-COLUMN STUDIO SHELL === */
       border-radius: 1.35rem;
       box-shadow: inset 0 1.5px 0 var(--glass-rim), var(--m3-elev-3);
     }
+    .studio-otto-meme-card {
+      position: relative;
+      overflow: hidden;
+      background-color: var(--glass-bg);
+      background-image:
+        radial-gradient(circle at 10% 6%, color-mix(in srgb, var(--primary) 24%, transparent) 0%, transparent 56%),
+        radial-gradient(circle at 92% 14%, color-mix(in srgb, var(--tertiary) 22%, transparent) 0%, transparent 56%),
+        radial-gradient(circle at 54% 102%, color-mix(in srgb, var(--accent-gold) 20%, transparent) 0%, transparent 58%);
+      -webkit-backdrop-filter: blur(26px) saturate(185%);
+      backdrop-filter: blur(26px) saturate(185%);
+      border: 1.5px solid color-mix(in srgb, var(--primary) 42%, var(--glass-stroke));
+      border-radius: 1.45rem;
+      box-shadow: inset 0 1.5px 0 var(--glass-rim), inset 0 -1px 0 var(--glass-rim-soft), var(--m3-elev-3);
+    }
     .studio-pill-accent {
       background: var(--tertiary);
       color: #ffffff;
@@ -1731,6 +1753,7 @@ const UTILS = {
   'sm:text-2xl': '@media (min-width: 640px) { .sm\\:text-2xl { font-size: 1.5rem; line-height: 2rem; } }',
   'sm:grid-cols-2': '@media (min-width: 640px) { .sm\\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }',
   'sm:left-auto': '@media (min-width: 640px) { .sm\\:left-auto { left: auto; } }',
+  'sm:right-auto': '@media (min-width: 640px) { .sm\\:right-auto { right: auto; } }',
   'md:grid-cols-2': '@media (min-width: 768px) { .md\\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }',
   'md:grid-cols-3': '@media (min-width: 768px) { .md\\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }',
   'lg:grid-cols-3': '@media (min-width: 1024px) { .lg\\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }'
@@ -1790,11 +1813,11 @@ const portableHtml = `<!DOCTYPE html>
   <meta name="theme-color" content="#f9f8f6" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Deutsch Pro" />
+  <meta name="apple-mobile-web-app-title" content="Klang" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
-  <title>Deutsch-Studio Pro · B2 → C2</title>
+  <title>Klang · B2 → C2</title>
   <style>
 ${baseThemeCss}
 ${usedCss.join('\n')}

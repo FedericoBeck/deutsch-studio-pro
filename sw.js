@@ -1,4 +1,4 @@
-const CACHE_NAME = 'deutsch-studio-pro-v3';
+const CACHE_NAME = 'deutsch-studio-pro-v8';
 const PRECACHE_URLS = [
   './',
   './index.html',

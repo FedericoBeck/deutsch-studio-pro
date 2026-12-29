@@ -1,7 +1,7 @@
 {
-  "name": "Deutsch-Studio Pro · B2 → C2",
-  "short_name": "Deutsch Pro",
-  "description": "Plataforma diaria de alemán B2→C2 con Otto: Modalpartikeln, Funktionsverbgefüge, Shadowing y 90s-Monolog.",
+  "name": "Klang · Alemán B2 → C2",
+  "short_name": "Klang",
+  "description": "Klang: plataforma diaria de alemán B2→C2 con Otto — Modalpartikeln, Funktionsverbgefüge, Shadowing y 90s-Monolog.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -219,7 +219,11 @@ const state = {
   // Recent badge toast
   recentBadges: [],
   // Ephemeral sidebar UI state (not persisted)
-  chaptersExpanded: false
+  chaptersExpanded: false,
+  // Otto meme & Umgangssprache card (ephemeral)
+  activeOttoMeme: null,
+  ottoMemeBag: [],
+  ottoMemeShown: 0
 };
 
 function currentModule() {
@@ -329,30 +333,34 @@ function resetAllHistory() {
 // -------------------------------------------------------------------------
 function renderOttoSvg(mood = 'idle', size = 50) {
   const s = Number(size) || 50;
-  const accent = mood === 'celebrate' || mood === 'proud' ? 'var(--success)' : mood === 'thinking' ? 'var(--accent-gold)' : 'var(--primary)';
-  const eyes = mood === 'sleepy'
-    ? `<path d="M18 28 Q22 31 26 28" stroke="var(--foreground)" stroke-width="2.4" stroke-linecap="round" fill="none" />
-       <path d="M34 28 Q38 31 42 28" stroke="var(--foreground)" stroke-width="2.4" stroke-linecap="round" fill="none" />`
-    : `<circle cx="22" cy="28" r="6" fill="var(--card)" stroke="var(--border)" stroke-width="1.5" />
-       <circle cx="38" cy="28" r="6" fill="var(--card)" stroke="var(--border)" stroke-width="1.5" />
-       <circle class="otto-eye" cx="${mood === 'thinking' ? 23.5 : 22}" cy="${mood === 'thinking' ? 26.5 : 28}" r="2.7" fill="var(--foreground)" />
-       <circle class="otto-eye" cx="${mood === 'thinking' ? 39.5 : 38}" cy="${mood === 'thinking' ? 26.5 : 28}" r="2.7" fill="var(--foreground)" />
-       <circle cx="23.2" cy="26.5" r="0.9" fill="var(--card)" />
-       <circle cx="39.2" cy="26.5" r="0.9" fill="var(--card)" />`;
+  const uid = (renderOttoSvg._uid = (renderOttoSvg._uid || 0) + 1);
+  const goldGrad = `brezel-gold-${uid}`;
+  const deepGrad = `brezel-deep-${uid}`;
+  const saltGlow = mood === 'celebrate' || mood === 'proud' ? '#ffffff' : '#f4efe7';
+  const tilt = mood === 'thinking' ? ' rotate(-4 30 30)' : '';
   return `
     <svg class="otto-bob" width="${s}" height="${s}" viewBox="0 0 60 60" fill="none" aria-hidden="true">
-      <polygon points="16,18 19,8 26,15" fill="${accent}" opacity="0.9"/>
-      <polygon points="44,18 41,8 34,15" fill="${accent}" opacity="0.9"/>
-      <ellipse cx="30" cy="34" rx="19" ry="21" fill="var(--secondary)" stroke="${accent}" stroke-width="2.4"/>
-      <ellipse cx="30" cy="42" rx="12" ry="11" fill="var(--card)" opacity="0.92"/>
-      ${eyes}
-      <polygon points="30,32 26.5,37 33.5,37" fill="var(--accent-gold)"/>
-      <path d="M12 34 Q8 42 15 47" stroke="${accent}" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-      <path d="M48 34 Q52 42 45 47" stroke="${accent}" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-      <path d="M23 53 L21 56 M26 53 L26 56 M34 53 L34 56 M37 53 L39 56" stroke="var(--accent-gold)" stroke-width="2" stroke-linecap="round"/>
-      ${mood === 'celebrate' ? '<text x="45" y="13" font-size="11">✨</text>' : ''}
-      ${mood === 'proud' ? '<text x="44" y="13" font-size="11">🎓</text>' : ''}
-      ${mood === 'thinking' ? '<text x="45" y="13" font-size="11">💡</text>' : ''}
+      <defs>
+        <linearGradient id="${goldGrad}" x1="18%" y1="8%" x2="82%" y2="94%">
+          <stop offset="0%" stop-color="#fff0bd"/>
+          <stop offset="45%" stop-color="#f4c15d"/>
+          <stop offset="100%" stop-color="#b86b0d"/>
+        </linearGradient>
+        <linearGradient id="${deepGrad}" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#d48c20"/>
+          <stop offset="100%" stop-color="#7c3e06"/>
+        </linearGradient>
+      </defs>
+      <g transform="${tilt.trim()}">
+        <path d="M46.8 27.6 C46.0 16.5 34.8 14.8 29.8 25.4 C26.6 31.8 21.0 34.2 14.4 33.4" stroke="url(#${deepGrad})" stroke-width="4.4" stroke-linecap="round"/>
+        <path d="M13.2 27.6 C14.0 16.5 25.2 14.8 30.2 25.4 C33.4 31.8 39.0 34.2 45.6 33.4" stroke="url(#${goldGrad})" stroke-width="4.4" stroke-linecap="round"/>
+        <path d="M13.2 27.6 C12.0 39.4 22.0 44.6 30.0 44.6 C38.0 44.6 48.0 39.4 46.8 27.6" stroke="url(#${goldGrad})" stroke-width="6.2" stroke-linecap="round"/>
+        <path d="M13.2 27.6 C14.0 16.5 25.2 14.8 30.2 25.4 C33.4 31.8 39.0 34.2 45.6 33.4" stroke="rgba(255,255,255,0.34)" stroke-width="1.0" stroke-linecap="round"/>
+        <path d="M16.2 33.4 C17.6 40.2 23.6 43.2 30.0 43.2 C36.4 43.2 42.4 40.2 43.8 33.4" stroke="rgba(255,255,255,0.32)" stroke-width="1.0" stroke-linecap="round"/>
+        <rect x="21.4" y="42.4" width="2.1" height="2.1" rx="0.4" transform="rotate(24 22.4 43.4)" fill="${saltGlow}"/>
+        <rect x="29.0" y="43.8" width="2.1" height="2.1" rx="0.4" transform="rotate(42 30.0 44.8)" fill="${saltGlow}"/>
+        <rect x="36.6" y="42.2" width="2.1" height="2.1" rx="0.4" transform="rotate(18 37.6 43.2)" fill="${saltGlow}"/>
+      </g>
     </svg>
   `;
 }
@@ -472,6 +480,68 @@ const OTTO_TIPS = [
   'En tu monólogo de 90s: ¡no pares por un artículo! Seguí y después revisá la grabación.',
   'Recordá: „anscheinend“ = al parecer; „scheinbar“ = solo aparenta, es falso.'
 ];
+
+function pickNextOttoMeme() {
+  if (typeof OTTO_MEMES === 'undefined' || !OTTO_MEMES.length) return null;
+  if (!state.ottoMemeBag.length) {
+    const fresh = shuffleArr(OTTO_MEMES);
+    if (state.activeOttoMeme && fresh.length > 1 && fresh[fresh.length - 1].id === state.activeOttoMeme.id) {
+      const tmp = fresh[0];
+      fresh[0] = fresh[fresh.length - 1];
+      fresh[fresh.length - 1] = tmp;
+    }
+    state.ottoMemeBag = fresh;
+  }
+  const picked = state.ottoMemeBag.pop();
+  state.activeOttoMeme = picked;
+  state.ottoMemeShown = (state.ottoMemeShown % OTTO_MEMES.length) + 1;
+  return picked;
+}
+
+function renderOttoMemePopup() {
+  const host = document.getElementById('otto-meme-host');
+  if (!host) return;
+  const meme = state.activeOttoMeme;
+  if (!meme) {
+    host.classList.add('hidden');
+    host.innerHTML = '';
+    return;
+  }
+  host.classList.remove('hidden');
+  host.innerHTML = `
+    <div class="studio-otto-meme-card p-4 space-y-2.5 anim-pop">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-[var(--primary)]">🦉 Otto · ${escapeHtml(meme.cat)} (${state.ottoMemeShown}/${OTTO_MEMES.length})</span>
+        <button type="button" id="btn-otto-meme-close" class="studio-audio-btn" aria-label="Cerrar meme de Otto">✕</button>
+      </div>
+      <div class="flex items-start gap-2.5">
+        <div class="shrink-0">${renderOttoSvg('celebrate', 44)}</div>
+        <div class="studio-spotlight p-3 flex-1 min-w-0 space-y-1">
+          <div class="studio-de-head text-sm sm:text-base leading-snug">„${escapeHtml(meme.de)}“</div>
+          <div class="text-xs text-[var(--muted-foreground)]">${escapeHtml(meme.es)}</div>
+        </div>
+      </div>
+      <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${escapeHtml(meme.vibe)}</p>
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button type="button" id="btn-otto-meme-speak" class="studio-porcelain-pill studio-porcelain-sm">🔊 Escuchar</button>
+        <button type="button" id="btn-otto-meme-next" class="px-3.5 py-1.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer border border-transparent">🎲 Otro</button>
+      </div>
+    </div>
+  `;
+  const c = document.getElementById('btn-otto-meme-close');
+  if (c) c.addEventListener('click', () => { state.activeOttoMeme = null; stopDeAudio(); renderOttoMemePopup(); });
+  const sp = document.getElementById('btn-otto-meme-speak');
+  if (sp) sp.addEventListener('click', () => speakDe(meme.de));
+  const nx = document.getElementById('btn-otto-meme-next');
+  if (nx) nx.addEventListener('click', () => triggerOttoMeme());
+}
+
+function triggerOttoMeme() {
+  const meme = pickNextOttoMeme();
+  if (!meme) return;
+  renderOttoMemePopup();
+  speakDe(meme.de);
+}
 
 function showToast(msg) {
   const el = document.getElementById('header-toast');
@@ -1910,11 +1980,7 @@ function bindGlobalControls() {
     const el = document.getElementById(id);
     if (el) el.addEventListener(ev, fn);
   };
-  on('btn-otto-mascot', 'click', () => {
-    playOttoHoot();
-    const tip = OTTO_TIPS[Math.floor(Math.random() * OTTO_TIPS.length)];
-    showToast(`🦉 Otto: ${tip}`);
-  });
+  on('btn-otto-mascot', 'click', triggerOttoMeme);
   on('btn-chapters-expand', 'click', () => {
     state.chaptersExpanded = !state.chaptersExpanded;
     renderHeaderStats();
@@ -1974,8 +2040,10 @@ function bindGlobalControls() {
   on('btn-reset-confirm', 'click', resetAllHistory);
 
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && (state.activePerle || state.perleAllSeen)) {
-      state.activePerle = null; state.perleAllSeen = false; renderSprachperlePopup(); return;
+    if (e.key === 'Escape' && (state.activePerle || state.perleAllSeen || state.activeOttoMeme)) {
+      if (state.activeOttoMeme) { state.activeOttoMeme = null; stopDeAudio(); renderOttoMemePopup(); }
+      if (state.activePerle || state.perleAllSeen) { state.activePerle = null; state.perleAllSeen = false; renderSprachperlePopup(); }
+      return;
     }
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
     if (['1', '2', '3', '4'].includes(e.key)) {
@@ -2008,7 +2076,7 @@ function initPwa() {
         if (installBtn) installBtn.classList.add('hidden');
         const guide = document.getElementById('install-guide-bar');
         if (guide) guide.classList.add('hidden');
-        showToast('📲 ¡Deutsch-Studio Pro instalada en tu pantalla de inicio!');
+        showToast('📲 ¡Klang instalada en tu pantalla de inicio!');
       });
     }
 
@@ -2027,3 +2095,4 @@ renderHeaderStats();
 renderTabs();
 renderView();
 renderSprachperlePopup();
+renderOttoMemePopup();

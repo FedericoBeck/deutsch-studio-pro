@@ -16,11 +16,12 @@ async def synth_one(sem, item):
     out_path = AUDIO_DIR / f"{item['key']}.mp3"
     if out_path.exists() and out_path.stat().st_size > 1000:
         return ('skipped', item['key'])
-    voice = pick_voice(item['key'])
+    voice = item.get('voice') or pick_voice(item['key'])
+    rate = item.get('rate') or '+0%'
     for attempt in range(3):
         try:
             async with sem:
-                comm = edge_tts.Communicate(item['text'], voice=voice)
+                comm = edge_tts.Communicate(item['text'], voice=voice, rate=rate)
                 await comm.save(str(out_path))
             if out_path.exists() and out_path.stat().st_size > 1000:
                 return ('ok', item['key'])

@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#f9f8f6" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Deutsch Pro" />
+  <meta name="apple-mobile-web-app-title" content="Klang" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
-  <title>Deutsch-Studio Pro · B2 → C2</title>
+  <title>Klang · B2 → C2</title>
   <style>
     :root {
       --background: #f9f8f6;
@@ -168,18 +168,30 @@
     .min-w-0 { min-width: 0; }
     .fixed { position: fixed; }
     .bottom-4 { bottom: 1rem; }
-    .right-4 { right: 1rem; }
     .left-4 { left: 1rem; }
-    @media (min-width: 640px) { .sm\:left-auto { left: auto; } }
+    .right-4 { right: 1rem; }
+    @media (min-width: 640px) { .sm\:right-auto { right: auto; } }
     .z-50 { z-index: 50; }
     .max-w-sm { max-width: 24rem; }
+    @media (min-width: 640px) { .sm\:left-auto { left: auto; } }
     .p-4 { padding: 1rem; }
     .space-y-2\.5 > * + * { margin-top: 0.625rem; }
     .justify-between { justify-content: space-between; }
     .font-bold { font-weight: 700; }
     .uppercase { text-transform: uppercase; }
     .tracking-wider { letter-spacing: 0.05em; }
+    .text-\[var\(--primary\)\] { color: var(--primary); }
+    .items-start { align-items: flex-start; }
+    .gap-2\.5 { gap: 0.625rem; }
+    .shrink-0 { flex-shrink: 0; }
+    .p-3 { padding: 0.75rem; }
+    .flex-1 { flex: 1 1 0%; }
+    .space-y-1 > * + * { margin-top: 0.25rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    @media (min-width: 640px) { .sm\:text-base { font-size: 1rem; line-height: 1.5rem; } }
+    .leading-snug { line-height: 1.375; }
     .text-\[var\(--muted-foreground\)\] { color: var(--muted-foreground); }
+    .pt-1 { padding-top: 0.25rem; }
     .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
     .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
     .rounded-full { border-radius: 9999px; }
@@ -188,10 +200,6 @@
     .cursor-pointer { cursor: pointer; }
     .border { border-width: 1px; border-style: solid; }
     .border-transparent { border-color: transparent; }
-    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-    .p-3 { padding: 0.75rem; }
-    .space-y-1 > * + * { margin-top: 0.25rem; }
-    .pt-1 { padding-top: 0.25rem; }
     .bg-transparent { background-color: transparent; }
     .space-y-4 > * + * { margin-top: 1rem; }
     .bg-\[var\(--card\)\] { background-color: var(--card); }
@@ -203,11 +211,9 @@
     @media (min-width: 640px) { .sm\:text-xl { font-size: 1.25rem; line-height: 1.75rem; } }
     .border-\[var\(--border\)\] { border-color: var(--border); }
     .space-y-3 > * + * { margin-top: 0.75rem; }
-    @media (min-width: 640px) { .sm\:text-base { font-size: 1rem; line-height: 1.5rem; } }
     .grid { display: grid; }
     .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
     @media (min-width: 768px) { .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    .gap-2\.5 { gap: 0.625rem; }
     .p-3\.5 { padding: 0.875rem; }
     .space-y-1\.5 > * + * { margin-top: 0.375rem; }
     .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
@@ -215,9 +221,7 @@
     @media (min-width: 640px) { .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (min-width: 1024px) { .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     .space-y-0\.5 > * + * { margin-top: 0.125rem; }
-    .text-\[var\(--primary\)\] { color: var(--primary); }
     .text-base { font-size: 1rem; line-height: 1.5rem; }
-    .items-start { align-items: flex-start; }
     .font-medium { font-weight: 500; }
     .px-4 { padding-left: 1rem; padding-right: 1rem; }
     .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
@@ -231,7 +235,6 @@
     .opacity-40 { opacity: 0.4; }
     .inline-flex { display: inline-flex; }
     .gap-3 { gap: 0.75rem; }
-    .shrink-0 { flex-shrink: 0; }
     .pt-2 { padding-top: 0.5rem; }
     .border-t { border-top-width: 1px; border-top-style: solid; }
     .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
@@ -266,22 +269,22 @@
       height: 2.95rem;
       flex: 0 0 2.95rem;
       border-radius: 9999px;
-      border: 1px solid var(--glass-stroke);
+      border: 1px solid rgba(255, 255, 255, 0.28);
       background:
-        radial-gradient(circle at 28% 22%, var(--glass-rim) 0%, transparent 46%),
-        radial-gradient(circle at 74% 82%, color-mix(in srgb, var(--accent-gold) 30%, transparent) 0%, transparent 56%),
-        radial-gradient(circle at 38% 54%, color-mix(in srgb, var(--primary) 26%, transparent) 0%, var(--glass-pill) 78%);
-      -webkit-backdrop-filter: blur(16px) saturate(175%);
-      backdrop-filter: blur(16px) saturate(175%);
-      box-shadow: inset 0 2px 3px var(--glass-rim), inset 0 -1px 2px var(--glass-rim-soft), var(--m3-elev-1);
+        radial-gradient(circle at 26% 18%, rgba(255, 255, 255, 0.34) 0%, transparent 42%),
+        radial-gradient(circle at 76% 84%, rgba(244, 193, 93, 0.28) 0%, transparent 50%),
+        radial-gradient(circle at 50% 42%, #1a5c49 0%, #0d2f25 68%, #091e18 100%);
+      -webkit-backdrop-filter: blur(18px) saturate(185%);
+      backdrop-filter: blur(18px) saturate(185%);
+      box-shadow: inset 0 1.5px 2.5px rgba(255, 255, 255, 0.42), inset 0 -2px 4px rgba(0, 0, 0, 0.34), 0 4px 14px rgba(10, 34, 27, 0.34);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       padding: 0;
       cursor: pointer;
-      transition: transform 0.16s ease, box-shadow 0.16s ease;
+      transition: transform 0.18s var(--ease-spring), box-shadow 0.18s ease;
     }
-    .studio-orb:hover { transform: translateY(-1px) scale(1.03); box-shadow: inset 0 2px 4px var(--glass-rim), var(--m3-elev-2); }
+    .studio-orb:hover { transform: translateY(-1px) scale(1.04); box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.52), inset 0 -2px 4px rgba(0, 0, 0, 0.3), 0 7px 20px rgba(26, 92, 73, 0.42); }
     .studio-orb:active { transform: translateY(1px) scale(0.98); }
     .studio-brand-meta { min-width: 0; flex: 1 1 0%; }
     .studio-wordmark {
@@ -773,7 +776,8 @@
     }
     .studio-masthead::after,
     .studio-spotlight::after,
-    .studio-perle-card::after {
+    .studio-perle-card::after,
+    .studio-otto-meme-card::after {
       content: "";
       position: absolute;
       inset: 0;
@@ -1451,6 +1455,20 @@
       border-radius: 1.35rem;
       box-shadow: inset 0 1.5px 0 var(--glass-rim), var(--m3-elev-3);
     }
+    .studio-otto-meme-card {
+      position: relative;
+      overflow: hidden;
+      background-color: var(--glass-bg);
+      background-image:
+        radial-gradient(circle at 10% 6%, color-mix(in srgb, var(--primary) 24%, transparent) 0%, transparent 56%),
+        radial-gradient(circle at 92% 14%, color-mix(in srgb, var(--tertiary) 22%, transparent) 0%, transparent 56%),
+        radial-gradient(circle at 54% 102%, color-mix(in srgb, var(--accent-gold) 20%, transparent) 0%, transparent 58%);
+      -webkit-backdrop-filter: blur(26px) saturate(185%);
+      backdrop-filter: blur(26px) saturate(185%);
+      border: 1.5px solid color-mix(in srgb, var(--primary) 42%, var(--glass-stroke));
+      border-radius: 1.45rem;
+      box-shadow: inset 0 1.5px 0 var(--glass-rim), inset 0 -1px 0 var(--glass-rim-soft), var(--m3-elev-3);
+    }
     .studio-pill-accent {
       background: var(--tertiary);
       color: #ffffff;
@@ -1485,11 +1503,11 @@
   <div id="app" class="studio-frame">
     <aside class="studio-sidebar" aria-label="Navegación y progreso">
       <div class="studio-brand">
-        <button id="btn-otto-mascot" type="button" class="studio-orb" title="Tocá a Otto para un consejo de alemán C1/C2" aria-label="Otto, coach de alemán">
+        <button id="btn-otto-mascot" type="button" class="studio-orb" title="Tocá Klang para un meme alemán o frase de Umgangssprache" aria-label="Klang, memes y Umgangssprache">
           <span id="header-otto-svg"></span>
         </button>
         <div class="studio-brand-meta">
-          <div class="studio-wordmark">Deutsch-Studio Pro</div>
+          <div class="studio-wordmark">Klang</div>
           <div class="studio-brand-badges">
             <span class="studio-level-pill">🇩🇪 B2 → C2</span>
             <span id="header-rank-pill" class="studio-rank-pill">🧭 B2 · Solide Basis</span>
@@ -1565,7 +1583,7 @@
         <button id="btn-theme-toggle" type="button" class="studio-dock-btn" title="Cambiar entre modo claro y oscuro">
           🌙
         </button>
-        <button id="btn-install-app" type="button" class="studio-dock-btn" title="Instalar Deutsch-Studio Pro como app en tu celular">
+        <button id="btn-install-app" type="button" class="studio-dock-btn" title="Instalar Klang como app en tu celular">
           📲
         </button>
         <button id="btn-reset-toggle" type="button" class="studio-dock-btn studio-dock-danger" title="Resetear historial" aria-label="Resetear historial">
@@ -1612,6 +1630,7 @@
       </div>
     </div>
 
+    <aside id="otto-meme-host" aria-live="polite" class="hidden fixed bottom-4 left-4 right-4 sm:right-auto z-50 max-w-sm"></aside>
     <aside id="perle-popup-host" aria-live="polite" class="hidden fixed bottom-4 right-4 left-4 sm:left-auto z-50 max-w-sm"></aside>
   </div>
   <script>
@@ -2478,6 +2497,44 @@ function nextTagesMixCard(seenSet, lastModuleId) {
   return { ...card, fromModule: pick.mod };
 }
 
+// -------------------------------------------------------------------------
+// 32 OTTO MEMES & UMGANGSSPRACHE (CLICK OTTO 🦉)
+// -------------------------------------------------------------------------
+const OTTO_MEMES = [
+  { id: 'om1', cat: 'Meme alemán', de: 'Es sind minus zwölf Grad draußen… aber hey, wir müssen jetzt erstmal zehn Minuten stoßlüften!', es: 'Hacen doce bajo cero afuera… pero bueno, ¡hay que hacer 10 minutos de ventilación cruzada!', vibe: 'Los alemanes creen que abrir la ventana en pleno invierno cura la neumonía, la depresión y las deudas.' },
+  { id: 'om2', cat: 'Meme alemán', de: 'Boah, an der Lidl-Kasse bin ich offiziell Leistungssportler… fünf Sekunden zu langsam und der Kassierer guckt mich an, als hätte ich sein Leben zerstört.', es: 'En la caja del Lidl soy oficialmente atleta olímpico: tardás cinco segundos de más y el cajero te mira como si le hubieras arruinado la vida.', vibe: 'Tu bolsa tiene que estar abierta en posición de combate antes de que suene el primer «beep».' },
+  { id: 'om3', cat: 'Meme alemán', de: 'Digitalisierung in Deutschland? Kein Problem — ich faxe Ihnen das PDF gleich nochmal auf Papier!', es: '¿Digitalización en Alemania? Ningún problema: ¡ya mismo le mando el PDF por fax en papel!', vibe: 'Si un trámite dice «online», preparate para que te pidan imprimirlo, firmarlo con birome azul y mandarlo por correo postal.' },
+  { id: 'om4', cat: 'Meme alemán', de: 'Anzeige ist raus! Die Polizei ist bereits informiert, und mein Anwalt lacht noch nicht.', es: '¡La denuncia ya salió! La policía ya fue informada y mi abogado todavía no se ríe.', vibe: 'El remate supremo de internet en Alemania cuando alguien deja un envase en el tacho equivocado o pisa el césped.' },
+  { id: 'om5', cat: 'Umgangssprache', de: 'Läuft bei mir… zwar rückwärts und bergab, aber läuft!', es: '¡Me va fenómeno… bueno, para atrás y cuesta abajo, pero va!', vibe: 'La respuesta más honesta cuando te preguntan «Und, wie läuft’s so?» un lunes a las ocho de la mañana.' },
+  { id: 'om6', cat: 'Meme de oficina', de: 'Mahlzeit! Ja, ich weiß, wir stehen gerade auf dem Klo… aber es ist zwölf Uhr zwanzig, also Mahlzeit!', es: '¡Buen provecho! Sí, ya sé que estamos en el baño… pero son las 12:20, así que ¡Mahlzeit!', vibe: 'En cualquier empresa alemana entre las 11:30 y las 14:00, «Mahlzeit» reemplaza el saludo, el perdón y la filosofía de vida.' },
+  { id: 'om7', cat: 'Meme alemán', de: 'Acht Euro fünfzig für einen Döner?! Alter, früher gab’s dafür ein ganzes Menü und einen Hauskredit!', es: '¿¡Ocho euros cincuenta por un döner?! Che, antes con eso te comprabas un menú entero y una hipoteca.', vibe: 'El verdadero índice de inflación en Alemania no es el euro: es el precio del döner de la esquina.' },
+  { id: 'om8', cat: 'Meme alemán', de: 'Pfandflaschen abgeben fühlt sich in Deutschland echt an, als würde man an der Wall Street auscashen.', es: 'Devolver botellas con Pfand en Alemania se siente literalmente como cobrar dividendos en Wall Street.', vibe: 'Nada da más adrenalina que meter 14 latas aplastadas y salir con un ticket dorado de 3,50 €.' },
+  { id: 'om9', cat: 'Meme alemán', de: 'Um fünf Uhr dreißig im Urlaub aufstehen und drei Handtücher auf die Liegen werfen… das ist mein verfassungsmäßiges Recht!', es: 'Levantarse a las 5:30 en vacaciones y clavar tres toallas en las reposeras… ¡es mi derecho constitucional!', vibe: 'Deporte nacional alemán en Mallorca, con medalla de oro y disputa diplomática asegurada.' },
+  { id: 'om10', cat: 'Meme alemán', de: 'Sprudelwasser in Deutschland schmeckt einfach, als würde dein Mund von einer wütenden Batterie angeschrien.', es: 'El agua con gas en Alemania sabe básicamente a una batería furiosa gritándole a tu boca.', vibe: 'Si pedís «Wasser» a secas y te dan «Classic», sobreviviste a una emboscada de dióxido de carbono.' },
+  { id: 'om11', cat: 'Meme del idioma', de: 'Der Mann, die Frau… und das Mädchen? Ja klar, völlig logisch — wer braucht schon Systeme!', es: 'El hombre, la mujer… ¿y «el» niña (neutro)? Sí, obvio, ¡quién necesita coherencia!', vibe: 'Como termina en diminutivo «-chen», el alemán decidió que una nena tiene el mismo género que una mesa.' },
+  { id: 'om12', cat: 'Meme Deutsche Bahn', de: 'Sehr geehrte Fahrgäste, Ihr Zug fällt heute wegen eines umgefallenen Blattes auf Gleis zwei aus. Vielen Dank für Ihr Verständnis!', es: 'Estimados pasajeros: su tren se cancela hoy por una hoja caída en la vía dos. ¡Muchas gracias por su comprensión!', vibe: 'Lo mejor es cuando el cartel dice «5 Minuten» y te quedás viviendo ahí tres horas.' },
+  { id: 'om13', cat: 'Meme alemán', de: 'Es gibt kein schlechtes Wetter, nur falsche Kleidung — sagte sie bei waagerechtem Hagel und nahm die Jack Wolfskin.', es: 'No existe el mal tiempo, solo la ropa equivocada — dijo en medio de granizo horizontal poniéndose su campera Jack Wolfskin.', vibe: 'Si tiene capucha, bolsillos con cierre y parece que va a escalar el Everest para ir al súper: es alemán.' },
+  { id: 'om14', cat: 'Meme alemán', de: 'Kann man machen… sieht halt kacke aus.', es: 'Poder, se puede hacer… nada más queda como el traste.', vibe: 'La evolución sin filtro del mítico «Kann man machen, muss man aber nicht».' },
+  { id: 'om15', cat: 'Umgangssprache', de: 'Boah, das kannst du heute komplett knicken!', es: 'Olvidate, eso hoy ni a palos va a pasar.', vibe: '«Etwas knicken» (literal: doblar algo como un papel) es súper natural para decir «dalo por perdido».' },
+  { id: 'om16', cat: 'Umgangssprache', de: 'Nach dem Montag bin ich einfach komplett im Eimer.', es: 'Después de este lunes estoy directamente hecho bolsa.', vibe: 'Literalmente «metido en el balde»: perfecto cuando no te da ni para abrir un YouTube.' },
+  { id: 'om17', cat: 'Umgangssprache', de: 'Ganz ehrlich? Das juckt mich wirklich null.', es: '¿Sinceramente? Me importa literalmente cero.', vibe: '«Das juckt mich nicht» (ni me pica) suena mil veces más callejero y vivo que «es ist mir egal».' },
+  { id: 'om18', cat: 'Umgangssprache', de: 'Mein innerer Schweinehund hat heute wieder haushoch gewonnen… ich bleib einfach liegen.', es: 'Mi chancho-perro interior volvió a ganar por goleada hoy… me quedo tirado y listo.', vibe: '«Der innere Schweinehund» es tu fiaca personificada: el rival más difícil del alemán y del gimnasio.' },
+  { id: 'om19', cat: 'Umgangssprache', de: 'Hör bloß auf — ich bin sowas von durch mit der Woche!', es: 'Ni me hables — ¡estoy pasadísimo de esta semana!', vibe: '«Durch sein» significa estar quemado, liquidado o ya sin batería social.' },
+  { id: 'om20', cat: 'Umgangssprache', de: 'Kein Stress, das regelt schon mein Zukunfts-Ich… armer Kerl.', es: 'Cero estrés, de eso se encarga mi yo del futuro… pobre tipo.', vibe: 'La excusa universal para patear la declaración de impuestos o el mail pendiente.' },
+  { id: 'om21', cat: 'Umgangssprache', de: 'Krass, wie die Zeit rennt! Eben war noch Freitag, jetzt muss ich schon wieder Steuern machen.', es: 'Qué locura cómo vuela el tiempo: recién era viernes y ahora ya tengo que hacer impuestos de nuevo.', vibe: 'El ciclo de vida adulto en Alemania: lunes, lluvia, Steuererklärung, domingo cerrado.' },
+  { id: 'om22', cat: 'Meme alemán', de: 'Sonntag in Deutschland? Wenn du um vierzehn Uhr Staub saugst, klopft direkt das SEK an der Tür.', es: '¿Domingo en Alemania? Si pasás la aspiradora a las dos de la tarde, en tres segundos te tira la puerta el grupo SWAT.', vibe: 'Entre la «Sonntagsruhe» y los súper cerrados, el domingo alemán es un retiro espiritual obligatorio.' },
+  { id: 'om23', cat: 'Umgangssprache', de: 'Ach komm, mach dich mal locker! Das Leben ist doch kein Prüfungsbogen.', es: '¡Dale che, relajate un poco! La vida no es una hoja de examen.', vibe: 'Para cortar la seriedad exagerada con total onda nativa (fijate en «doch» y «mal»).' },
+  { id: 'om24', cat: 'Umgangssprache', de: 'Alter, ich check gerade gar nichts mehr… mein Gehirn hat Feierabend gemacht.', es: 'Che, ya no cazo una… mi cerebro directamente se tomó franco.', vibe: '«Ich check das nicht» se usa todos los días en Alemania para «no entiendo nada».' },
+  { id: 'om25', cat: 'Meme alemán', de: 'So! Und das heißt auf Deutsch: ich sitze hier noch exakt zwanzig Minuten und rede weiter.', es: '¡So! Y eso en alemán significa: me quedo sentado acá exactamente veinte minutos más y sigo hablando.', vibe: 'El «So!» pegándose en las rodillas nunca es despedida real: es solo el precalentamiento de la despedida.' },
+  { id: 'om26', cat: 'Meme alemán', de: 'Guck mal, zwei Grad und Sonne! Ich hol direkt die kurzen Hosen raus und grille im Park!', es: '¡Mirá, dos grados y sol! Ya mismo me pongo el short y prendo la parrilla en el parque.', vibe: 'Primer rayo de sol después de seis meses grises y toda Alemania entra en modo Caribe instantáneo.' },
+  { id: 'om27', cat: 'Umgangssprache', de: 'Nee du, da bin ich raus. Das ist mir ehrlich gesagt zu wild.', es: 'No, gracias, de esa me bajo. Sinceramente me parece demasiado heavy.', vibe: '«Da bin ich raus» = «count me out». Limpio, diplomático y súper actual.' },
+  { id: 'om28', cat: 'Umgangssprache', de: 'Einmal mit Profis arbeiten… nur ein einziges Mal!', es: 'Trabajar con profesionales una vez… ¡una sola vez te pido!', vibe: 'La frase meme por excelencia cuando algo sale mal en el trabajo, un proyecto o la vida misma.' },
+  { id: 'om29', cat: 'Umgangssprache', de: 'Tja… hätte man mal vorher drüber nachgedacht, ne?', es: 'Y bueh… se podría haber pensado antes, ¿no?', vibe: 'La combinación mortal de «Tja» + ironía pasivo-agresiva. Usar con extrema precaución.' },
+  { id: 'om30', cat: 'Meme alemán', de: 'Wenn ein Deutscher „nicht schlecht“ sagt, bedeutet das offiziell: besser als die Mona Lisa!', es: 'Cuando un alemán dice «no está mal», oficialmente significa: mejor que la Mona Lisa.', vibe: 'Y si dice «kann man essen» sobre tu comida, te acaba de pedir casamiento.' },
+  { id: 'om31', cat: 'Umgangssprache', de: 'Komm, hör auf zu labern — wir bestellen jetzt einfach was und fertig.', es: 'Dale, dejá de dar vueltas — pedimos algo ya mismo y listo.', vibe: '«Labern» es el arte de hablar mucho sin decir nada (o chamuyar). Ultra frecuente en la calle.' },
+  { id: 'om32', cat: 'Meme del idioma', de: 'Nur fünf Minuten Deutsch lernen, hab ich gesagt… und zack, erklär ich dir gerade den Unterschied zwischen scheinbar und anscheinend!', es: 'Solo cinco minutos de alemán, me dije… ¡y pum, acá estoy explicándote la diferencia entre «scheinbar» y «anscheinend»!', vibe: 'Bonus de Otto: «anscheinend» = parece que sí; «scheinbar» = solo hace facha, es puro verso.' }
+];
+
 
 // =========================================================================
 // DEUTSCH-STUDIO PRO — STANDALONE A1 -> C2 REPASO INTEGRAL (FUNDAMENTE)
@@ -2725,7 +2782,7 @@ function nextMegaMixCard(seenSet, lastBucket) {
 
 const STORAGE_KEY = 'deutsch_studio_pro_b2c2_v1';
 const AUDIO_BASE = 'audio/';
-const AUDIO_KEYS = new Set(["391a6c8c8fce58da","e0c37f75fa96b413","1e73af66371b8e66","fc74a38c34a5e9f6","3b8e18948466bab8","8b52d186216d5ac6","c851ea357167699d","309f8fa9c58ba605","f1ab8f682744ff0e","cdcd703c382a2032","a27d7f0383058b93","d545d31b151fa795","7a4e757e141d435a","3f7e13996245c4ab","5902c70d1e4cfd25","9ef8e7625fd48b46","e42d927207318b6c","a8e8a7e99fb7b2ab","62f734824dece2ac","fbb50b1ea3f63dda","2c69cc5627b8b038","e341036f03026a3f","fef4d50c3a08f280","65a26f2787a51d5b","bb9dddd6d610cf0a","83b5db34936dc820","9945b7ddfe20fa79","f5e0e23659152b7c","fd7432619bc20b87","14009551f8e2bedf","9c18bb4f91309efd","bf21c5f33e4bd729","e0ed2a35093c5bd3","d9642869209c3ad1","48cf07fced0d33d0","cde169e00b7e12f6","140a89451a9f1117","55420f6ec2dc7df8","851679f82cf21174","75653339aef4bd99","ef58bbb330a2b553","f3aadad9898b5eb7","c5d259db3318f119","c9700d1edcbd8e3c","cda8aa014e60b231","80576fa5ae00a02d","b9c2b34ff0a10b51","b7db41d29e817bfa","525a774f3ce15785","3e2aabd92251c079","d00f92dc91212354","6dd42bd56f64b2cb","7bfa1a3cfe73167a","7bffd331e40620d7","81815c680db5cba4","c70754ec106479ac","0cb6f5c8dd2e8a2e","09eda0b9d10c2cd1","bca6db82b7ca6b20","07cc13c82dfc0488","7d0dc2cd421d2215","f5cfdbe31fd94f9f","a36857a2f9c93df2","4368f2c6b840b570","5784ef219e183241","1cb014135123c7ef","83f2cbea63ea4e88","b8f8acdc59900706","03578f32df9b11f2","fd32c523dbb77681","5839b7d26cf184e8","87234e7adc6ff3ae","71cb3904bdf29b1e","6ee268333b1c621d","3f148500e5ee9188","68db8cd5f840526f","ed31c5749071f28e","39be5b83f87b95a1","00ccd8b2d6e10d1e","1b117a34be2f1284","c094a3576fd490e7","ecedd828d91a4d76","bb76cff4bd4d05be","b60e32b407bac23e","7439648dc315a68b","dbcd404d2ed0077d","9303163e8d0d41e0","c8557d278d7fd2a7","8ada08e64ca8a952","8702bf9ec1ba9bea","0f04507e1870d60c","a3e4ca680846e80e","7432a5beac9e1bee","a1d71e5adf4beb38","2fd1f3bd861dfb95","66ba3941df9e6da9","09b4adb278b8ef82","76d02d18a42f6cc4","599690a3c2f2488d","bcd6610f94fa7b83","c6b9e447bad7d4b3","50ca1b27e4da29d3","669b99cb20eade33","7f78594a6fdd58b2","d20a0e498c1407bd","121cccb1c108808f","25fa5d2351ab5113","9053dbd5ec8dfd4d","363e206977507d1d","1e8c3461e62fa223","9d0a93e986f22f6f","5d6f512f01dfb6c1","6f8e74d6e397f3d4","184372ddcf8bfdc1","ec6cb45badae890d","ba05d355c1097227","9b010c5b239b8585","9255359ac66b2852","428cfa8e5b1e6d44","2bab7e7d0025418d","926a7e0e38aad306","8a0d105bc42cd9f7","81a360f23c164b28","8e2ffaadc21f0b17","0b148528aa499c12","9ecf18e6cff0dfa6","55596481f653f9df","59269171eb339d99","9bbd97b5fc87cbf1","23c47c4afade7564","3df931eadea064b8","f43665251d900069","cbeee0ad6cf1f043","c4e72bab8d73a325","9e8c9f7de06d1015","3108f2645898aa60","69814eae302833ba","6c4441fedc9135a6","e7a85fac523a9192","75579ec58db0727f","c7bb522853d64952","a24448d4070402ce","4115a9eb6c7c0b63","d21599fefeb13d18","897548a70748c6d7","c0dad24188f827f1","8b07cb4908a823cf","b8b8fb76573b5db4","2659d6dfe9c2543f","3d0db819f3aa8e51","c591a178647b645e","3e983159263d34cd","b35b0717d2e30edf","a013a06bf0598557","dd9f5fd27e52f7b4","e289574b4ff55449","d26ebad064d94364","dd496079c6c9bf85","14e7b4cd772590b9","7c7e06f13fd2af3d","727a77b202dbc60c","acbbb8ed2c51145f","8d9fa55e258e0abe","80887fad118f948f","785dd9bed7449238","3678288f437759e9","7829fe5bd74493e5","a249745e43775b96","0b7e70bd258db5cb","fe6bc83a118f3f9c","7f7aacfbcac146b1","dd4e88c4bd4d0842","e5f2ca10e8e2df2a","e929366d2ce6d69b","a9f6fdf710a75879","b59ae9da3e97e06a","3f97fc37259022dd","fcbead741191acae","3fc9990325902361","54c832581191ad32","4026d0e0258b1ab4","9fb729a3118ca485","10f99d622589b51e","749e0afd118b3eef","d0340f4cc5ec2534","02c150e1ac36bec9","9adbb82d96e0f257","56abf203c4d525bf","d50f63026185007a","bf653f581acc9030","583ef9e8d619d93a","cf4e3aabd573a421","a2a79a9a181e16ba","0f717869c62ce237","c9e97cf8d05685a2","a5e08e3e42167752","45f479ad965bb257","2e7632616ca3d603","43e4daaec6186d56","b10cc5d3db4ef6a5","adf1831395322aa5","0ce5d7df5488ebc1","6d3ef890eb0ff770","398aaa6145585d6d","b85f801ee7575506","8990fa01c76fdd41","f1d4195cbdcea334","46cbe69742ed10c1","c913276e85684892","b622cdfba8b231ad","78b23ade811cae34","1912396d4c57d4a9","7bcad398e1296b08","1e14f95715988995","45fe1c770ac1c741","ffd844d9c92cba5d","aafcf1f4e29d67de","ebeb2a54ebbc32ba","a4815a8915c4291b","57e0e96011188088","b5609f5fb48c2a2f","b43d894b0f6833cd","cb53093846187d5a","7b517f5d02870395","f8c093a792ad50b1","593eb494c96d1c48","9574318789b57b6b","c8a37290915883c2","72baf75405a13b3c","ce77a492e3f63498","484de97b76689e47","44d94fc0f261cbf4","70827634de05bcc0","d7956a7238626f0e","f1d41147b3f8f871","fadd74d09258ba98","4e10e07d91017fbf","9c325251755c4e5f","be48bb1f7db4e217","6997d61af77c9410","791e7c7d02fa9c3d","426c7db889cce7e0","40610c48ae866a38","7e504687a04aaaf7","19c474bba899f1ad","66127bec52fd8154","586f01af388eaac7","73288c78e4894a32","2d7920d65d1fde7c","8158b2fca2c06782","5172146704323f4f","79ba4695dcdd3bf1","6b321297737e2495","ac0baa1eafa55890","6a648a6f4a68b535","b28b91356da571cd","aad31cee48585908","6d2a689d97a38055","49b75c23b10267d3","d9421efa29ad94fc","cf30b887707b1af3","46f3809844ca3928","b4d758870192843f","e005972f0cf3d1e5","981a58c8bb1c76ea","97a58e405afc1a74","65564e97afa8a543","4d1b23c628ca9de4","b76b556d69e9858d","241a6b43a68b44f3","fdf63cd69b24cfd2","aadc6ab0fb46fc38","9fa0a47fc096eb09","adf17b855d7a14c1","65d95f0d6fe340ab","aa5f4a18df53edcc","a35161a1da3bc2c7","e82c6c073371c76b","14f03fd7faf35421","7f6f1b5568b07c29","e01ee4e19ac381c3","97ea23109354c1b2","b20299253c70d149","ac41079ff3f29de9","2854bba5360cf9e9","1b7a93830dc597af","da12a95a11d5c698","a979efeaef68ff5a","ff80077ad6ac4052","1374184d064013f5","c8527c7d4c89c565","a66d19b1e6705fe9","92f8cddc754d34f0","5b36694d24dadecf","f8272fbdc2d899bf","af1e7a25c0e13139","6cd02e4b4b42472f","3e02f826451af52c","eca136679b16062f","ad9903d168b7a13d","90c65727eff67619","63c8207c4edba19a","515c3817da74a747","c29a931fa54412af","e4ed769e64e6a894","6d4d00ff7f3be673","6b8b5b090685ff13","b4ffe10860f34706","02f4c67badab8f61","4ecf7940c0135cae","2045d92ca385bb6c","bcf3e15daab7cfb3","efbb32a2bfa78672","3d8a02d0d28c71ea","ca4876364a277806","0ec4a86be5c48755","699ee37b3afdeba1","ffd4c5f894dc93c4","771d470115db7309","f71bbc91ce03d221","3ec48725f58b40c3","5895b7589c06c6f4","35cb275ff6bdd0c1","d814dfba533fc4aa","9e9d84d4f53eafb8","f92e2722ed18dc08","f6b32bd76f05c2df","fbad43706d6fb83a","d8cd094afd8ae26c","ea53d0439ee4dad3","a0b6179896e9afbc"]);
+const AUDIO_KEYS = new Set(["391a6c8c8fce58da","e0c37f75fa96b413","1e73af66371b8e66","fc74a38c34a5e9f6","3b8e18948466bab8","8b52d186216d5ac6","c851ea357167699d","309f8fa9c58ba605","f1ab8f682744ff0e","cdcd703c382a2032","a27d7f0383058b93","d545d31b151fa795","7a4e757e141d435a","3f7e13996245c4ab","5902c70d1e4cfd25","9ef8e7625fd48b46","e42d927207318b6c","a8e8a7e99fb7b2ab","62f734824dece2ac","fbb50b1ea3f63dda","2c69cc5627b8b038","e341036f03026a3f","fef4d50c3a08f280","65a26f2787a51d5b","bb9dddd6d610cf0a","83b5db34936dc820","9945b7ddfe20fa79","f5e0e23659152b7c","fd7432619bc20b87","14009551f8e2bedf","9c18bb4f91309efd","bf21c5f33e4bd729","e0ed2a35093c5bd3","d9642869209c3ad1","48cf07fced0d33d0","cde169e00b7e12f6","140a89451a9f1117","55420f6ec2dc7df8","851679f82cf21174","75653339aef4bd99","ef58bbb330a2b553","f3aadad9898b5eb7","c5d259db3318f119","c9700d1edcbd8e3c","cda8aa014e60b231","80576fa5ae00a02d","b9c2b34ff0a10b51","b7db41d29e817bfa","525a774f3ce15785","3e2aabd92251c079","d00f92dc91212354","6dd42bd56f64b2cb","7bfa1a3cfe73167a","7bffd331e40620d7","81815c680db5cba4","c70754ec106479ac","0cb6f5c8dd2e8a2e","09eda0b9d10c2cd1","bca6db82b7ca6b20","07cc13c82dfc0488","7d0dc2cd421d2215","f5cfdbe31fd94f9f","a36857a2f9c93df2","4368f2c6b840b570","5784ef219e183241","1cb014135123c7ef","83f2cbea63ea4e88","b8f8acdc59900706","03578f32df9b11f2","fd32c523dbb77681","5839b7d26cf184e8","87234e7adc6ff3ae","71cb3904bdf29b1e","6ee268333b1c621d","3f148500e5ee9188","68db8cd5f840526f","ed31c5749071f28e","39be5b83f87b95a1","00ccd8b2d6e10d1e","1b117a34be2f1284","c094a3576fd490e7","ecedd828d91a4d76","bb76cff4bd4d05be","b60e32b407bac23e","7439648dc315a68b","dbcd404d2ed0077d","9303163e8d0d41e0","c8557d278d7fd2a7","8ada08e64ca8a952","8702bf9ec1ba9bea","0f04507e1870d60c","a3e4ca680846e80e","7432a5beac9e1bee","a1d71e5adf4beb38","2fd1f3bd861dfb95","66ba3941df9e6da9","09b4adb278b8ef82","76d02d18a42f6cc4","599690a3c2f2488d","bcd6610f94fa7b83","c6b9e447bad7d4b3","50ca1b27e4da29d3","669b99cb20eade33","7f78594a6fdd58b2","d20a0e498c1407bd","121cccb1c108808f","25fa5d2351ab5113","9053dbd5ec8dfd4d","363e206977507d1d","1e8c3461e62fa223","9d0a93e986f22f6f","5d6f512f01dfb6c1","6f8e74d6e397f3d4","184372ddcf8bfdc1","ec6cb45badae890d","ba05d355c1097227","9b010c5b239b8585","9255359ac66b2852","428cfa8e5b1e6d44","2bab7e7d0025418d","926a7e0e38aad306","8a0d105bc42cd9f7","81a360f23c164b28","8e2ffaadc21f0b17","0b148528aa499c12","9ecf18e6cff0dfa6","55596481f653f9df","59269171eb339d99","9bbd97b5fc87cbf1","23c47c4afade7564","3df931eadea064b8","f43665251d900069","cbeee0ad6cf1f043","c4e72bab8d73a325","9e8c9f7de06d1015","3108f2645898aa60","69814eae302833ba","6c4441fedc9135a6","e7a85fac523a9192","75579ec58db0727f","c7bb522853d64952","a24448d4070402ce","4115a9eb6c7c0b63","d21599fefeb13d18","897548a70748c6d7","c0dad24188f827f1","8b07cb4908a823cf","b8b8fb76573b5db4","2659d6dfe9c2543f","3d0db819f3aa8e51","c591a178647b645e","3e983159263d34cd","b35b0717d2e30edf","a013a06bf0598557","dd9f5fd27e52f7b4","e289574b4ff55449","d26ebad064d94364","dd496079c6c9bf85","14e7b4cd772590b9","7c7e06f13fd2af3d","727a77b202dbc60c","acbbb8ed2c51145f","8d9fa55e258e0abe","80887fad118f948f","785dd9bed7449238","3678288f437759e9","7829fe5bd74493e5","a249745e43775b96","0b7e70bd258db5cb","fe6bc83a118f3f9c","7f7aacfbcac146b1","dd4e88c4bd4d0842","e5f2ca10e8e2df2a","e929366d2ce6d69b","a9f6fdf710a75879","b59ae9da3e97e06a","3f97fc37259022dd","fcbead741191acae","3fc9990325902361","54c832581191ad32","4026d0e0258b1ab4","9fb729a3118ca485","10f99d622589b51e","749e0afd118b3eef","d0340f4cc5ec2534","02c150e1ac36bec9","9adbb82d96e0f257","56abf203c4d525bf","d50f63026185007a","bf653f581acc9030","583ef9e8d619d93a","cf4e3aabd573a421","a2a79a9a181e16ba","0f717869c62ce237","c9e97cf8d05685a2","a5e08e3e42167752","45f479ad965bb257","2e7632616ca3d603","43e4daaec6186d56","b10cc5d3db4ef6a5","adf1831395322aa5","0ce5d7df5488ebc1","6d3ef890eb0ff770","398aaa6145585d6d","b85f801ee7575506","8990fa01c76fdd41","f1d4195cbdcea334","46cbe69742ed10c1","c913276e85684892","b622cdfba8b231ad","78b23ade811cae34","1912396d4c57d4a9","7bcad398e1296b08","1e14f95715988995","45fe1c770ac1c741","ffd844d9c92cba5d","aafcf1f4e29d67de","ebeb2a54ebbc32ba","a4815a8915c4291b","57e0e96011188088","b5609f5fb48c2a2f","b43d894b0f6833cd","cb53093846187d5a","7b517f5d02870395","f8c093a792ad50b1","593eb494c96d1c48","9574318789b57b6b","c8a37290915883c2","72baf75405a13b3c","ce77a492e3f63498","484de97b76689e47","44d94fc0f261cbf4","70827634de05bcc0","d7956a7238626f0e","f1d41147b3f8f871","fadd74d09258ba98","4e10e07d91017fbf","9c325251755c4e5f","be48bb1f7db4e217","6997d61af77c9410","791e7c7d02fa9c3d","426c7db889cce7e0","40610c48ae866a38","7e504687a04aaaf7","19c474bba899f1ad","66127bec52fd8154","586f01af388eaac7","73288c78e4894a32","2d7920d65d1fde7c","8158b2fca2c06782","6e34469760bc515b","957ed1ba02eb26bc","e9ac7164ad4753c2","309176928954c7fa","867d4a6c7da14f26","2428ef0a11f5b26c","22e75b4d57b77f13","0db52c9cc0f75af0","9856e675db7404e1","4dea22511fff39e9","4fca6a4678b6c33c","f468ab7e3e950ba8","852a146b5cb9d80d","c2244c17b1883fb7","50a0c322714c43ba","d416ec9cda0605dc","908ff53d944c1173","bc53ff648cdea95a","b00be3342407c1c0","15acb9bd69c1e8bf","c776087e4c1ff4b2","2a7fbc2553f98bbb","2f1eef3a3838ccaa","17828f79dfb1b227","4cda38ef0d4aee55","bc089bd9b1b8f14b","f37ae95a722bc0d4","210b6cc885f5c992","aeb24b2009ca1e02","173f6fe0735c0212","029ca892644d16f8","b01a39f830084ac2","5172146704323f4f","79ba4695dcdd3bf1","6b321297737e2495","ac0baa1eafa55890","6a648a6f4a68b535","b28b91356da571cd","aad31cee48585908","6d2a689d97a38055","49b75c23b10267d3","d9421efa29ad94fc","cf30b887707b1af3","46f3809844ca3928","b4d758870192843f","e005972f0cf3d1e5","981a58c8bb1c76ea","97a58e405afc1a74","65564e97afa8a543","4d1b23c628ca9de4","b76b556d69e9858d","241a6b43a68b44f3","fdf63cd69b24cfd2","aadc6ab0fb46fc38","9fa0a47fc096eb09","adf17b855d7a14c1","65d95f0d6fe340ab","aa5f4a18df53edcc","a35161a1da3bc2c7","e82c6c073371c76b","14f03fd7faf35421","7f6f1b5568b07c29","e01ee4e19ac381c3","97ea23109354c1b2","b20299253c70d149","ac41079ff3f29de9","2854bba5360cf9e9","1b7a93830dc597af","da12a95a11d5c698","a979efeaef68ff5a","ff80077ad6ac4052","1374184d064013f5","c8527c7d4c89c565","a66d19b1e6705fe9","92f8cddc754d34f0","5b36694d24dadecf","f8272fbdc2d899bf","af1e7a25c0e13139","6cd02e4b4b42472f","3e02f826451af52c","eca136679b16062f","ad9903d168b7a13d","90c65727eff67619","63c8207c4edba19a","515c3817da74a747","c29a931fa54412af","e4ed769e64e6a894","6d4d00ff7f3be673","6b8b5b090685ff13","b4ffe10860f34706","02f4c67badab8f61","4ecf7940c0135cae","2045d92ca385bb6c","bcf3e15daab7cfb3","efbb32a2bfa78672","3d8a02d0d28c71ea","ca4876364a277806","0ec4a86be5c48755","699ee37b3afdeba1","ffd4c5f894dc93c4","771d470115db7309","f71bbc91ce03d221","3ec48725f58b40c3","5895b7589c06c6f4","35cb275ff6bdd0c1","d814dfba533fc4aa","9e9d84d4f53eafb8","f92e2722ed18dc08","f6b32bd76f05c2df","fbad43706d6fb83a","d8cd094afd8ae26c","ea53d0439ee4dad3","a0b6179896e9afbc"]);
 
 function normalizeSpeechText(str) {
   return String(str || '')
@@ -2940,7 +2997,11 @@ const state = {
   // Recent badge toast
   recentBadges: [],
   // Ephemeral sidebar UI state (not persisted)
-  chaptersExpanded: false
+  chaptersExpanded: false,
+  // Otto meme & Umgangssprache card (ephemeral)
+  activeOttoMeme: null,
+  ottoMemeBag: [],
+  ottoMemeShown: 0
 };
 
 function currentModule() {
@@ -3050,30 +3111,34 @@ function resetAllHistory() {
 // -------------------------------------------------------------------------
 function renderOttoSvg(mood = 'idle', size = 50) {
   const s = Number(size) || 50;
-  const accent = mood === 'celebrate' || mood === 'proud' ? 'var(--success)' : mood === 'thinking' ? 'var(--accent-gold)' : 'var(--primary)';
-  const eyes = mood === 'sleepy'
-    ? `<path d="M18 28 Q22 31 26 28" stroke="var(--foreground)" stroke-width="2.4" stroke-linecap="round" fill="none" />
-       <path d="M34 28 Q38 31 42 28" stroke="var(--foreground)" stroke-width="2.4" stroke-linecap="round" fill="none" />`
-    : `<circle cx="22" cy="28" r="6" fill="var(--card)" stroke="var(--border)" stroke-width="1.5" />
-       <circle cx="38" cy="28" r="6" fill="var(--card)" stroke="var(--border)" stroke-width="1.5" />
-       <circle class="otto-eye" cx="${mood === 'thinking' ? 23.5 : 22}" cy="${mood === 'thinking' ? 26.5 : 28}" r="2.7" fill="var(--foreground)" />
-       <circle class="otto-eye" cx="${mood === 'thinking' ? 39.5 : 38}" cy="${mood === 'thinking' ? 26.5 : 28}" r="2.7" fill="var(--foreground)" />
-       <circle cx="23.2" cy="26.5" r="0.9" fill="var(--card)" />
-       <circle cx="39.2" cy="26.5" r="0.9" fill="var(--card)" />`;
+  const uid = (renderOttoSvg._uid = (renderOttoSvg._uid || 0) + 1);
+  const goldGrad = `brezel-gold-${uid}`;
+  const deepGrad = `brezel-deep-${uid}`;
+  const saltGlow = mood === 'celebrate' || mood === 'proud' ? '#ffffff' : '#f4efe7';
+  const tilt = mood === 'thinking' ? ' rotate(-4 30 30)' : '';
   return `
     <svg class="otto-bob" width="${s}" height="${s}" viewBox="0 0 60 60" fill="none" aria-hidden="true">
-      <polygon points="16,18 19,8 26,15" fill="${accent}" opacity="0.9"/>
-      <polygon points="44,18 41,8 34,15" fill="${accent}" opacity="0.9"/>
-      <ellipse cx="30" cy="34" rx="19" ry="21" fill="var(--secondary)" stroke="${accent}" stroke-width="2.4"/>
-      <ellipse cx="30" cy="42" rx="12" ry="11" fill="var(--card)" opacity="0.92"/>
-      ${eyes}
-      <polygon points="30,32 26.5,37 33.5,37" fill="var(--accent-gold)"/>
-      <path d="M12 34 Q8 42 15 47" stroke="${accent}" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-      <path d="M48 34 Q52 42 45 47" stroke="${accent}" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-      <path d="M23 53 L21 56 M26 53 L26 56 M34 53 L34 56 M37 53 L39 56" stroke="var(--accent-gold)" stroke-width="2" stroke-linecap="round"/>
-      ${mood === 'celebrate' ? '<text x="45" y="13" font-size="11">✨</text>' : ''}
-      ${mood === 'proud' ? '<text x="44" y="13" font-size="11">🎓</text>' : ''}
-      ${mood === 'thinking' ? '<text x="45" y="13" font-size="11">💡</text>' : ''}
+      <defs>
+        <linearGradient id="${goldGrad}" x1="18%" y1="8%" x2="82%" y2="94%">
+          <stop offset="0%" stop-color="#fff0bd"/>
+          <stop offset="45%" stop-color="#f4c15d"/>
+          <stop offset="100%" stop-color="#b86b0d"/>
+        </linearGradient>
+        <linearGradient id="${deepGrad}" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#d48c20"/>
+          <stop offset="100%" stop-color="#7c3e06"/>
+        </linearGradient>
+      </defs>
+      <g transform="${tilt.trim()}">
+        <path d="M46.8 27.6 C46.0 16.5 34.8 14.8 29.8 25.4 C26.6 31.8 21.0 34.2 14.4 33.4" stroke="url(#${deepGrad})" stroke-width="4.4" stroke-linecap="round"/>
+        <path d="M13.2 27.6 C14.0 16.5 25.2 14.8 30.2 25.4 C33.4 31.8 39.0 34.2 45.6 33.4" stroke="url(#${goldGrad})" stroke-width="4.4" stroke-linecap="round"/>
+        <path d="M13.2 27.6 C12.0 39.4 22.0 44.6 30.0 44.6 C38.0 44.6 48.0 39.4 46.8 27.6" stroke="url(#${goldGrad})" stroke-width="6.2" stroke-linecap="round"/>
+        <path d="M13.2 27.6 C14.0 16.5 25.2 14.8 30.2 25.4 C33.4 31.8 39.0 34.2 45.6 33.4" stroke="rgba(255,255,255,0.34)" stroke-width="1.0" stroke-linecap="round"/>
+        <path d="M16.2 33.4 C17.6 40.2 23.6 43.2 30.0 43.2 C36.4 43.2 42.4 40.2 43.8 33.4" stroke="rgba(255,255,255,0.32)" stroke-width="1.0" stroke-linecap="round"/>
+        <rect x="21.4" y="42.4" width="2.1" height="2.1" rx="0.4" transform="rotate(24 22.4 43.4)" fill="${saltGlow}"/>
+        <rect x="29.0" y="43.8" width="2.1" height="2.1" rx="0.4" transform="rotate(42 30.0 44.8)" fill="${saltGlow}"/>
+        <rect x="36.6" y="42.2" width="2.1" height="2.1" rx="0.4" transform="rotate(18 37.6 43.2)" fill="${saltGlow}"/>
+      </g>
     </svg>
   `;
 }
@@ -3193,6 +3258,68 @@ const OTTO_TIPS = [
   'En tu monólogo de 90s: ¡no pares por un artículo! Seguí y después revisá la grabación.',
   'Recordá: „anscheinend“ = al parecer; „scheinbar“ = solo aparenta, es falso.'
 ];
+
+function pickNextOttoMeme() {
+  if (typeof OTTO_MEMES === 'undefined' || !OTTO_MEMES.length) return null;
+  if (!state.ottoMemeBag.length) {
+    const fresh = shuffleArr(OTTO_MEMES);
+    if (state.activeOttoMeme && fresh.length > 1 && fresh[fresh.length - 1].id === state.activeOttoMeme.id) {
+      const tmp = fresh[0];
+      fresh[0] = fresh[fresh.length - 1];
+      fresh[fresh.length - 1] = tmp;
+    }
+    state.ottoMemeBag = fresh;
+  }
+  const picked = state.ottoMemeBag.pop();
+  state.activeOttoMeme = picked;
+  state.ottoMemeShown = (state.ottoMemeShown % OTTO_MEMES.length) + 1;
+  return picked;
+}
+
+function renderOttoMemePopup() {
+  const host = document.getElementById('otto-meme-host');
+  if (!host) return;
+  const meme = state.activeOttoMeme;
+  if (!meme) {
+    host.classList.add('hidden');
+    host.innerHTML = '';
+    return;
+  }
+  host.classList.remove('hidden');
+  host.innerHTML = `
+    <div class="studio-otto-meme-card p-4 space-y-2.5 anim-pop">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-[var(--primary)]">🦉 Otto · ${escapeHtml(meme.cat)} (${state.ottoMemeShown}/${OTTO_MEMES.length})</span>
+        <button type="button" id="btn-otto-meme-close" class="studio-audio-btn" aria-label="Cerrar meme de Otto">✕</button>
+      </div>
+      <div class="flex items-start gap-2.5">
+        <div class="shrink-0">${renderOttoSvg('celebrate', 44)}</div>
+        <div class="studio-spotlight p-3 flex-1 min-w-0 space-y-1">
+          <div class="studio-de-head text-sm sm:text-base leading-snug">„${escapeHtml(meme.de)}“</div>
+          <div class="text-xs text-[var(--muted-foreground)]">${escapeHtml(meme.es)}</div>
+        </div>
+      </div>
+      <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${escapeHtml(meme.vibe)}</p>
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button type="button" id="btn-otto-meme-speak" class="studio-porcelain-pill studio-porcelain-sm">🔊 Escuchar</button>
+        <button type="button" id="btn-otto-meme-next" class="px-3.5 py-1.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer border border-transparent">🎲 Otro</button>
+      </div>
+    </div>
+  `;
+  const c = document.getElementById('btn-otto-meme-close');
+  if (c) c.addEventListener('click', () => { state.activeOttoMeme = null; stopDeAudio(); renderOttoMemePopup(); });
+  const sp = document.getElementById('btn-otto-meme-speak');
+  if (sp) sp.addEventListener('click', () => speakDe(meme.de));
+  const nx = document.getElementById('btn-otto-meme-next');
+  if (nx) nx.addEventListener('click', () => triggerOttoMeme());
+}
+
+function triggerOttoMeme() {
+  const meme = pickNextOttoMeme();
+  if (!meme) return;
+  renderOttoMemePopup();
+  speakDe(meme.de);
+}
 
 function showToast(msg) {
   const el = document.getElementById('header-toast');
@@ -4631,11 +4758,7 @@ function bindGlobalControls() {
     const el = document.getElementById(id);
     if (el) el.addEventListener(ev, fn);
   };
-  on('btn-otto-mascot', 'click', () => {
-    playOttoHoot();
-    const tip = OTTO_TIPS[Math.floor(Math.random() * OTTO_TIPS.length)];
-    showToast(`🦉 Otto: ${tip}`);
-  });
+  on('btn-otto-mascot', 'click', triggerOttoMeme);
   on('btn-chapters-expand', 'click', () => {
     state.chaptersExpanded = !state.chaptersExpanded;
     renderHeaderStats();
@@ -4695,8 +4818,10 @@ function bindGlobalControls() {
   on('btn-reset-confirm', 'click', resetAllHistory);
 
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && (state.activePerle || state.perleAllSeen)) {
-      state.activePerle = null; state.perleAllSeen = false; renderSprachperlePopup(); return;
+    if (e.key === 'Escape' && (state.activePerle || state.perleAllSeen || state.activeOttoMeme)) {
+      if (state.activeOttoMeme) { state.activeOttoMeme = null; stopDeAudio(); renderOttoMemePopup(); }
+      if (state.activePerle || state.perleAllSeen) { state.activePerle = null; state.perleAllSeen = false; renderSprachperlePopup(); }
+      return;
     }
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
     if (['1', '2', '3', '4'].includes(e.key)) {
@@ -4729,7 +4854,7 @@ function initPwa() {
         if (installBtn) installBtn.classList.add('hidden');
         const guide = document.getElementById('install-guide-bar');
         if (guide) guide.classList.add('hidden');
-        showToast('📲 ¡Deutsch-Studio Pro instalada en tu pantalla de inicio!');
+        showToast('📲 ¡Klang instalada en tu pantalla de inicio!');
       });
     }
 
@@ -4748,6 +4873,7 @@ renderHeaderStats();
 renderTabs();
 renderView();
 renderSprachperlePopup();
+renderOttoMemePopup();
 
   </script>
 </body>
