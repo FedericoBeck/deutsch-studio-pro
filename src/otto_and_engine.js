@@ -223,7 +223,22 @@ const state = {
   // Otto meme & Umgangssprache card (ephemeral)
   activeOttoMeme: null,
   ottoMemeBag: [],
-  ottoMemeShown: 0
+  ottoMemeShown: 0,
+  // Anki SRS ("Karten") state
+  isAnki: false,
+  ankiTab: 'study',
+  ankiCards: [],
+  ankiWeakIds: [],
+  ankiReverse: false,
+  ankiSeeded: false,
+  ankiAutoDailyDate: '',
+  ankiAutoAddedToday: 0,
+  ankiRotatedKeys: [],
+  ankiFlipped: false,
+  ankiFilterCat: 'all',
+  ankiSearch: '',
+  ankiDraft: { de: '', es: '', ex: '', tag: 'C1 · Vocabulario' },
+  ankiSessionDone: 0
 };
 
 function currentModule() {
@@ -250,7 +265,14 @@ function saveState() {
       masteryByMod: state.masteryByMod,
       stats: state.stats,
       seenPerlen: state.seenPerlen,
-      perleMutedDate: state.perleMutedDate
+      perleMutedDate: state.perleMutedDate,
+      ankiCards: state.ankiCards,
+      ankiWeakIds: state.ankiWeakIds,
+      ankiReverse: state.ankiReverse,
+      ankiSeeded: state.ankiSeeded,
+      ankiAutoDailyDate: state.ankiAutoDailyDate,
+      ankiAutoAddedToday: state.ankiAutoAddedToday,
+      ankiRotatedKeys: Array.isArray(state.ankiRotatedKeys) ? state.ankiRotatedKeys.slice(-80) : []
     }));
   } catch (e) {}
 }
@@ -303,6 +325,19 @@ function loadState() {
       state.seenPerlen = [...new Set(d.seenPerlen.filter(id => valid.has(id)))];
     }
     if (typeof d.perleMutedDate === 'string') state.perleMutedDate = d.perleMutedDate;
+    if (Array.isArray(d.ankiCards)) {
+      state.ankiCards = d.ankiCards.filter(c => c && typeof c.front === 'string' && typeof c.back === 'string');
+    }
+    if (Array.isArray(d.ankiWeakIds)) {
+      state.ankiWeakIds = d.ankiWeakIds.filter(x => typeof x === 'string').slice(0, 12);
+    }
+    if (typeof d.ankiReverse === 'boolean') state.ankiReverse = d.ankiReverse;
+    if (typeof d.ankiSeeded === 'boolean') state.ankiSeeded = d.ankiSeeded;
+    if (typeof d.ankiAutoDailyDate === 'string') state.ankiAutoDailyDate = d.ankiAutoDailyDate;
+    if (typeof d.ankiAutoAddedToday === 'number' && d.ankiAutoAddedToday >= 0) state.ankiAutoAddedToday = d.ankiAutoAddedToday;
+    if (Array.isArray(d.ankiRotatedKeys)) {
+      state.ankiRotatedKeys = d.ankiRotatedKeys.filter(x => typeof x === 'string').slice(-80);
+    }
   } catch (e) {}
 }
 
@@ -321,6 +356,14 @@ function resetAllHistory() {
   state.perleMutedDate = '';
   state.activePerle = null;
   state.perleAllSeen = false;
+  state.ankiCards = [];
+  state.ankiWeakIds = [];
+  state.ankiSeeded = false;
+  state.ankiAutoDailyDate = '';
+  state.ankiAutoAddedToday = 0;
+  state.ankiRotatedKeys = [];
+  state.ankiFlipped = false;
+  state.ankiSessionDone = 0;
   saveState();
   renderSprachperlePopup();
   renderHeaderStats();
@@ -523,7 +566,10 @@ function renderOttoMemePopup() {
       </div>
       <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${escapeHtml(meme.vibe)}</p>
       <div class="flex items-center justify-between gap-2 pt-1">
-        <button type="button" id="btn-otto-meme-speak" class="studio-porcelain-pill studio-porcelain-sm">🔊 Escuchar</button>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="btn-otto-meme-speak" class="studio-porcelain-pill studio-porcelain-sm">🔊 Escuchar</button>
+          ${ankiSavePill({ front: meme.de, back: meme.es, example: meme.vibe, tag: 'Umgangssprache', speak: meme.de, source: 'captured' })}
+        </div>
         <button type="button" id="btn-otto-meme-next" class="px-3.5 py-1.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer border border-transparent">🎲 Otro</button>
       </div>
     </div>
@@ -534,6 +580,7 @@ function renderOttoMemePopup() {
   if (sp) sp.addEventListener('click', () => speakDe(meme.de));
   const nx = document.getElementById('btn-otto-meme-next');
   if (nx) nx.addEventListener('click', () => triggerOttoMeme());
+  bindAnkiSaveButtons(host);
 }
 
 function triggerOttoMeme() {
@@ -672,6 +719,9 @@ function recordAttempt({ moduleId, skillId, isCorrect, isRescue = false, isTages
     state.xp += gain;
   } else {
     state.streak = 0;
+    if (moduleId) {
+      state.ankiWeakIds = [moduleId, ...(state.ankiWeakIds || []).filter(id => id !== moduleId)].slice(0, 12);
+    }
   }
 
   checkAndUnlockBadges();
@@ -771,7 +821,10 @@ function renderSprachperlePopup() {
       </div>
       <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${escapeHtml(p.tip)}</p>
       <div class="flex items-center justify-between gap-2 pt-1">
-        <button type="button" id="btn-perle-speak" class="studio-porcelain-pill studio-porcelain-sm">🔊 Escuchar</button>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="btn-perle-speak" class="studio-porcelain-pill studio-porcelain-sm">🔊 Escuchar</button>
+          ${ankiSavePill({ front: p.dePhrase, back: `${p.esMeaning} (${p.title})`, example: p.tip, tag: 'Sprachperlen', speak: p.dePhrase, source: 'captured' })}
+        </div>
         <button type="button" id="btn-perle-mute" class="text-xs text-[var(--muted-foreground)] cursor-pointer bg-transparent border border-transparent">Pausar hoy</button>
       </div>
     </div>
@@ -782,6 +835,7 @@ function renderSprachperlePopup() {
   if (sp) sp.addEventListener('click', () => speakDe(p.dePhrase));
   const mu = document.getElementById('btn-perle-mute');
   if (mu) mu.addEventListener('click', () => { state.perleMutedDate = todayKey(); state.activePerle = null; saveState(); renderSprachperlePopup(); });
+  bindAnkiSaveButtons(host);
 }
 
 // -------------------------------------------------------------------------
@@ -847,6 +901,17 @@ function handleDrillChoice(idx, tabId, container) {
         state.drillReviewQueue.push({ item, due: 2 });
       }
       recordAttempt({ moduleId: item.moduleId, skillId: item.skillId, isCorrect: false, isTagesMix: state.isTagesMix });
+      if (item.speakDe) {
+        saveCardToAnki({
+          front: item.speakDe,
+          back: item.promptEs || 'Revisá el matiz correcto en alemán.',
+          example: item.ottoHint || '',
+          tag: item.tag || 'C1',
+          speak: item.speakDe,
+          source: 'mistake',
+          silent: true
+        });
+      }
     }
     playChime(false);
     renderHeaderStats();
@@ -914,6 +979,11 @@ function renderHeaderStats() {
     if (badgeEl) badgeEl.textContent = 'Tu Progreso · B2 → C2';
     if (stageTitleEl) stageTitleEl.textContent = 'Vitrina de Medallas y Rangos';
     if (subEl) subEl.textContent = `${rank.current.icon} ${rank.current.title} · ${state.xp} XP acumulados (${rank.next ? `faltan ${rank.next.minXp - state.xp} XP para ${rank.next.title}` : 'rango máximo alcanzado'}).`;
+  } else if (state.isAnki) {
+    if (masthead) masthead.dataset.tone = 'indigo';
+    if (badgeEl) badgeEl.textContent = 'Anki SRS · SM-2 Inteligente · Automático + Propio';
+    if (stageTitleEl) stageTitleEl.textContent = 'Karten-Deck';
+    if (subEl) subEl.textContent = 'Repaso espaciado inteligente: mezcla cartas generadas según tus puntos débiles con cada palabra que guardes dentro de Klang.';
   } else if (state.isTagesMix) {
     if (masthead) masthead.dataset.tone = 'indigo';
     if (badgeEl) badgeEl.textContent = TAGESMIX_META.badge;
@@ -956,7 +1026,7 @@ function renderHeaderStats() {
   }
 
   if (masthead) {
-    const isFullMast = state.showVitrina || state.activeTab === 'kompass' || state.activeTab === 'fund_kompass';
+    const isFullMast = state.showVitrina || (!state.isAnki && (state.activeTab === 'kompass' || state.activeTab === 'fund_kompass'));
     masthead.dataset.mode = isFullMast ? 'full' : 'focus';
   }
 
@@ -969,6 +1039,10 @@ function renderHeaderStats() {
   const fundCountEl = document.getElementById('fundamente-header-count');
   if (fundCountEl) fundCountEl.textContent = String(modRight('fundamente'));
 
+  const ankiDueCount = getDueAnkiCards().length;
+  const ankiCountEl = document.getElementById('anki-header-count');
+  if (ankiCountEl) ankiCountEl.textContent = ankiDueCount > 0 ? `${ankiDueCount} hoy` : String(state.ankiCards.length);
+
   const bCount = Object.keys(state.stats.unlockedBadges || {}).length;
   const bEl = document.getElementById('badge-header-count');
   if (bEl) bEl.textContent = `${bCount}/${BADGES.length}`;
@@ -977,10 +1051,13 @@ function renderHeaderStats() {
   if (pEl) pEl.textContent = `${state.seenPerlen.length}/${SPRACHPERLEN.length}`;
 
   const mixBtn = document.getElementById('btn-tagesmix-open');
-  if (mixBtn) mixBtn.classList.toggle('is-active', Boolean(state.isTagesMix && !state.showVitrina));
+  if (mixBtn) mixBtn.classList.toggle('is-active', Boolean(state.isTagesMix && !state.showVitrina && !state.isAnki));
 
   const fundBtn = document.getElementById('btn-fundamente-open');
-  if (fundBtn) fundBtn.classList.toggle('is-active', Boolean(state.isFundamente && !state.showVitrina));
+  if (fundBtn) fundBtn.classList.toggle('is-active', Boolean(state.isFundamente && !state.showVitrina && !state.isAnki));
+
+  const ankiBtn = document.getElementById('btn-anki-open');
+  if (ankiBtn) ankiBtn.classList.toggle('is-active', Boolean(state.isAnki && !state.showVitrina));
 
   const vitBtn = document.getElementById('btn-badges-open');
   if (vitBtn) vitBtn.classList.toggle('is-active', Boolean(state.showVitrina));
@@ -1005,7 +1082,7 @@ function renderHeaderStats() {
   if (switcher) {
     switcher.classList.toggle('is-expanded', Boolean(state.chaptersExpanded));
     switcher.innerHTML = MODULES.map((m, idx) => {
-      const act = !state.isTagesMix && !state.isFundamente && !state.showVitrina && m.id === state.activeModuleId;
+      const act = !state.isTagesMix && !state.isFundamente && !state.isAnki && !state.showVitrina && m.id === state.activeModuleId;
       const done = modRight(m.id);
       const num = String(idx + 1).padStart(2, '0');
       const cleanTitle = m.title.replace(/^\d+\.\s*/, '');
@@ -1029,7 +1106,7 @@ function renderHeaderStats() {
   // Mastery micro-meters (hidden on standalone Vitrina / Tages-Mix panels)
   const masteryWrap = document.getElementById('mastery-wrap');
   const strip = document.getElementById('mastery-strip');
-  const hideMeters = Boolean(state.showVitrina || state.isTagesMix);
+  const hideMeters = Boolean(state.showVitrina || state.isTagesMix || state.isAnki);
   if (masteryWrap) masteryWrap.classList.toggle('hidden', hideMeters);
   if (strip) {
     if (hideMeters) {
@@ -1064,7 +1141,7 @@ function renderTabs() {
   const wrap = document.getElementById('studio-tabs-wrap');
   const nav = document.getElementById('nav-tabs');
   if (!nav) return;
-  const hideTabs = Boolean(state.isTagesMix || state.showVitrina);
+  const hideTabs = Boolean(state.isTagesMix || state.showVitrina || state.isAnki);
   if (wrap) wrap.classList.toggle('hidden', hideTabs);
   if (hideTabs) {
     nav.innerHTML = '';
@@ -1087,6 +1164,7 @@ function switchModule(modId) {
   state.showVitrina = false;
   state.isTagesMix = false;
   state.isFundamente = false;
+  state.isAnki = false;
   state.activeModuleId = modId;
   state.lastModuleId = modId;
   const mod = currentModule();
@@ -1106,6 +1184,7 @@ function openTagesMix() {
   stopDeAudio();
   state.showVitrina = false;
   state.isFundamente = false;
+  state.isAnki = false;
   if (state.isTagesMix) {
     switchModule(state.lastModuleId || 'partikeln');
     return;
@@ -1125,6 +1204,7 @@ function openFundamente() {
   stopDeAudio();
   state.showVitrina = false;
   state.isTagesMix = false;
+  state.isAnki = false;
   if (state.isFundamente) {
     switchModule(state.lastModuleId || 'partikeln');
     return;
@@ -1139,11 +1219,31 @@ function openFundamente() {
   renderView();
 }
 
+function openAnki(tab = null) {
+  clearAllTimers();
+  stopDeAudio();
+  state.showVitrina = false;
+  state.isTagesMix = false;
+  state.isFundamente = false;
+  if (!tab && state.isAnki) {
+    switchModule(state.lastModuleId || 'partikeln');
+    return;
+  }
+  state.isAnki = true;
+  state.ankiTab = tab || 'study';
+  state.ankiFlipped = false;
+  ensureInitialAnkiDeck();
+  renderHeaderStats();
+  renderTabs();
+  renderView();
+}
+
 function switchTab(tabId) {
   clearAllTimers();
   stopDeAudio();
   state.showVitrina = false;
   state.isTagesMix = false;
+  state.isAnki = false;
   const isFundTab = FUNDAMENTE_META.tabs.some(t => t.id === tabId);
   state.isFundamente = isFundTab;
   state.activeTab = tabId;
@@ -1160,6 +1260,7 @@ function renderView() {
   const c = document.getElementById('view-container');
   if (!c) return;
   if (state.showVitrina) { renderVitrina(c); return; }
+  if (state.isAnki) { renderAnki(c); return; }
   if (state.isTagesMix) { renderInfiniteDrill(c, 'tagesmix'); return; }
   if (state.activeTab === 'fund_kompass') { renderFundamenteKompass(c); return; }
   if (state.activeTab === 'kompass') renderKompass(c);
@@ -1234,11 +1335,17 @@ function renderFundamenteKompass(container) {
             <div class="studio-ref-card p-3 space-y-1.5">
               <div class="flex items-center justify-between gap-2 text-xs">
                 <span><strong>${escapeHtml(row.akk)}:</strong> ${escapeHtml(row.akkEx)}</span>
-                ${guideBtn(row.akkEx)}
+                <div class="flex items-center gap-1 shrink-0">
+                  ${ankiSavePill({ front: row.akkEx, back: `${row.akk} (Akkusativ)`, example: 'Contraste Dativ vs. Akkusativ', tag: 'A1→C2', speak: row.akkEx, source: 'captured' }, { iconOnly: true })}
+                  ${guideBtn(row.akkEx)}
+                </div>
               </div>
               <div class="flex items-center justify-between gap-2 text-xs">
                 <span><strong>${escapeHtml(row.dat)}:</strong> ${escapeHtml(row.datEx)}</span>
-                ${guideBtn(row.datEx)}
+                <div class="flex items-center gap-1 shrink-0">
+                  ${ankiSavePill({ front: row.datEx, back: `${row.dat} (Dativ)`, example: 'Contraste Dativ vs. Akkusativ', tag: 'A1→C2', speak: row.datEx, source: 'captured' }, { iconOnly: true })}
+                  ${guideBtn(row.datEx)}
+                </div>
               </div>
             </div>
           `).join('')}
@@ -1254,6 +1361,7 @@ function renderFundamenteKompass(container) {
   container.querySelectorAll('[data-speak]').forEach(btn => {
     btn.addEventListener('click', () => speakDe(btn.dataset.speak));
   });
+  bindAnkiSaveButtons(container);
 }
 
 // -------------------------------------------------------------------------
@@ -1273,7 +1381,10 @@ function renderKompass(container) {
           <div class="studio-ref-card p-3.5 space-y-1.5">
             <div class="flex items-center justify-between gap-2">
               <span class="studio-de-head text-base text-[var(--primary)]">${escapeHtml(p.p)}</span>
-              ${guideBtn(p.ex)}
+              <div class="flex items-center gap-1 shrink-0">
+                ${ankiSavePill({ front: p.ex, back: `${p.p}: ${p.tone} — ${p.es}`, example: `EN: ${p.en}`, tag: 'Partikeln', speak: p.ex, source: 'captured' }, { iconOnly: true })}
+                ${guideBtn(p.ex)}
+              </div>
             </div>
             <div class="text-xs font-semibold">${escapeHtml(p.tone)}</div>
             <div class="text-xs text-[var(--muted-foreground)]">EN: ${escapeHtml(p.en)}</div>
@@ -1295,7 +1406,10 @@ function renderKompass(container) {
               <div class="studio-ref-divider"></div>
               <div class="text-xs">${escapeHtml(f.fullEx)}</div>
             </div>
-            ${guideBtn(f.fullEx)}
+            <div class="flex items-center gap-1 shrink-0">
+              ${ankiSavePill({ front: `${f.noun} ${f.verb} ${f.prep}`.trim(), back: `${f.es} (B2: ${f.simple})`, example: f.fullEx, tag: 'FVG', speak: f.fullEx, source: 'captured' }, { iconOnly: true })}
+              ${guideBtn(f.fullEx)}
+            </div>
           </div>
         `).join('')}
       </div>
@@ -1310,7 +1424,10 @@ function renderKompass(container) {
               <div class="text-xs font-bold">${escapeHtml(k.full)}</div>
               <div class="text-xs text-[var(--muted-foreground)]">${escapeHtml(k.trick)}</div>
             </div>
-            ${guideBtn(k.full)}
+            <div class="flex items-center gap-1 shrink-0">
+              ${ankiSavePill({ front: k.full, back: `${k.ans} — ${k.es}`, example: k.trick, tag: 'Konnektoren', speak: k.full, source: 'captured' }, { iconOnly: true })}
+              ${guideBtn(k.full)}
+            </div>
           </div>
         `).join('')}
       </div>
@@ -1323,7 +1440,10 @@ function renderKompass(container) {
             <div class="text-xs text-[var(--muted-foreground)]">B2: ${escapeHtml(s.src)}</div>
             <div class="flex items-start justify-between gap-2">
               <div class="text-xs sm:text-sm font-bold text-[var(--primary)]">C1: ${escapeHtml(s.c1)}</div>
-              ${guideBtn(s.c1)}
+              <div class="flex items-center gap-1 shrink-0">
+                ${ankiSavePill({ front: s.c1, back: `B2: ${s.src}`, example: s.hint, tag: 'C1 Syntax', speak: s.c1, source: 'captured' }, { iconOnly: true })}
+                ${guideBtn(s.c1)}
+              </div>
             </div>
             <div class="text-xs text-[var(--muted-foreground)]">💡 ${escapeHtml(s.hint)}</div>
           </div>
@@ -1334,10 +1454,13 @@ function renderKompass(container) {
     bodyHtml = `
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
         ${REKTION_BANK.map(r => `
-          <div class="studio-ref-card p-3 space-y-0.5">
-            <div class="text-xs sm:text-sm font-bold">${escapeHtml(r.inf)} <span class="text-[var(--primary)]">${escapeHtml(r.prep)}</span> + ${r.cas === 'A' ? 'Akk.' : 'Dat.'}</div>
-            <div class="text-xs text-[var(--muted-foreground)]">${escapeHtml(r.es)}</div>
-            <div class="text-xs font-semibold">${escapeHtml(r.wo)}? → ${escapeHtml(r.da)}</div>
+          <div class="studio-ref-card p-3 flex items-start justify-between gap-2">
+            <div class="space-y-0.5 min-w-0">
+              <div class="text-xs sm:text-sm font-bold">${escapeHtml(r.inf)} <span class="text-[var(--primary)]">${escapeHtml(r.prep)}</span> + ${r.cas === 'A' ? 'Akk.' : 'Dat.'}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">${escapeHtml(r.es)}</div>
+              <div class="text-xs font-semibold">${escapeHtml(r.wo)}? → ${escapeHtml(r.da)}</div>
+            </div>
+            ${ankiSavePill({ front: `${r.inf} ${r.prep} + ${r.cas === 'A' ? 'Akk.' : 'Dat.'}`, back: r.es, example: `${r.wo}? → ${r.da}`, tag: 'Rektion', speak: `Genau ${r.da}!`, source: 'captured' }, { iconOnly: true })}
           </div>
         `).join('')}
       </div>
@@ -1364,6 +1487,7 @@ function renderKompass(container) {
   container.querySelectorAll('[data-speak]').forEach(btn => {
     btn.addEventListener('click', () => speakDe(btn.dataset.speak));
   });
+  bindAnkiSaveButtons(container);
   const goBtn = document.getElementById('btn-kompass-go');
   if (goBtn) goBtn.addEventListener('click', () => switchTab(mod.tabs[1].id));
 }
@@ -1450,7 +1574,10 @@ function renderInfiniteDrill(container, tabId) {
 
         ${resolved ? `
           <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
-            <button type="button" id="btn-drill-speak" class="studio-porcelain-pill">🔊 Escuchar (${state.ttsRate}x)</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-drill-speak" class="studio-porcelain-pill">🔊 Escuchar (${state.ttsRate}x)</button>
+              ${ankiSavePill({ front: item.speakDe, back: item.promptEs, example: item.trickText, tag: modMeta.shortTitle || 'B2→C2', speak: item.speakDe, source: 'captured' })}
+            </div>
             <button type="button" id="btn-drill-next" class="px-4 py-2.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-bold cursor-pointer">Siguiente reto →</button>
           </div>
         ` : ''}
@@ -1472,6 +1599,7 @@ function renderInfiniteDrill(container, tabId) {
   if (nxBtn) nxBtn.addEventListener('click', () => nextDrillCard(tabId, container));
   const exBtn = document.getElementById('btn-mix-exit');
   if (exBtn) exBtn.addEventListener('click', () => switchModule(state.lastModuleId || 'partikeln'));
+  bindAnkiSaveButtons(container);
 }
 
 // -------------------------------------------------------------------------
@@ -1526,7 +1654,10 @@ function renderMirror(container, tabId) {
 
         ${resolved ? `
           <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
-            <button type="button" id="btn-mir-speak" class="studio-porcelain-pill">🔊 Escuchar C1</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-mir-speak" class="studio-porcelain-pill">🔊 Escuchar C1</button>
+              ${ankiSavePill({ front: m.speakDe, back: `B2: ${m.sourceDe}`, example: m.targetHint, tag: 'C1 Syntax', speak: m.speakDe, source: 'captured' })}
+            </div>
             <button type="button" id="btn-mir-next" class="px-4 py-2.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-bold cursor-pointer">Siguiente transformación →</button>
           </div>
         ` : ''}
@@ -1542,7 +1673,20 @@ function renderMirror(container, tabId) {
         const first = !state.mirrorFirstFail;
         state.mirrorFirstFail = true;
         state.mirrorOttoHint = m.ottoHint;
-        if (first) recordAttempt({ moduleId: m.moduleId, skillId: m.skillId, isCorrect: false });
+        if (first) {
+          recordAttempt({ moduleId: m.moduleId, skillId: m.skillId, isCorrect: false });
+          if (m.speakDe) {
+            saveCardToAnki({
+              front: m.speakDe,
+              back: `B2: ${m.sourceDe}`,
+              example: m.targetHint || '',
+              tag: m.tag || 'C1 Syntax',
+              speak: m.speakDe,
+              source: 'mistake',
+              silent: true
+            });
+          }
+        }
         playChime(false);
         renderHeaderStats();
         renderMirror(container, tabId);
@@ -1565,6 +1709,7 @@ function renderMirror(container, tabId) {
     state.mirrorCount += 1;
     renderMirror(container, tabId);
   });
+  bindAnkiSaveButtons(container);
 }
 
 // -------------------------------------------------------------------------
@@ -1619,8 +1764,9 @@ function renderMixer(container) {
             <button type="button" id="btn-mix-check" ${(done || state.mixAvailable.length > 0) ? 'disabled' : ''} class="px-4 py-2 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-40">Comprobar ✓</button>
           </div>
           ${done ? `
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <button type="button" id="btn-mix-speak" class="studio-porcelain-pill studio-porcelain-sm">🔊 Escuchar</button>
+              ${ankiSavePill({ front: m.speakDe, back: m.es, example: m.hint, tag: 'Konnektoren', speak: m.speakDe, source: 'captured' })}
               <button type="button" id="btn-mix-next" class="px-4 py-2 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer">Siguiente →</button>
             </div>
           ` : ''}
@@ -1628,6 +1774,8 @@ function renderMixer(container) {
       </section>
     </div>
   `;
+
+  bindAnkiSaveButtons(container);
 
   container.querySelectorAll('[data-place]').forEach(b => {
     b.addEventListener('click', () => {
@@ -1724,6 +1872,7 @@ function renderShadowing(container) {
           <button type="button" id="btn-sh-done" class="studio-porcelain-pill" style="border-color: ${isDone ? 'var(--success)' : 'var(--border)'}; background: ${isDone ? 'var(--success-container)' : 'var(--card)'};">
             ${isDone ? '✅ Dominada' : '○ Marcar dominada (+20 XP)'}
           </button>
+          ${ankiSavePill({ front: tr.cleanText, back: tr.esHint, example: tr.focusNote, tag: 'Shadowing', speak: tr.cleanText, source: 'captured' })}
         </div>
 
         ${state.shadowMicError ? `<div class="text-xs font-semibold text-center" style="color: var(--error);">⚠️ ${escapeHtml(state.shadowMicError)}</div>` : ''}
@@ -1750,6 +1899,7 @@ function renderShadowing(container) {
       renderShadowing(container);
     });
   });
+  bindAnkiSaveButtons(container);
   document.getElementById('btn-sh-play').addEventListener('click', () => speakDe(tr.cleanText));
   document.getElementById('btn-sh-slow').addEventListener('click', () => speakDe(tr.cleanText, { rate: 0.85 }));
   document.getElementById('btn-sh-fast').addEventListener('click', () => speakDe(tr.cleanText, { rate: 1.15 }));
@@ -1973,6 +2123,726 @@ function renderVitrina(container) {
 }
 
 // -------------------------------------------------------------------------
+// VIEW 8: KARTEN (ANKI SM-2 SRS + SMART AUTO-GENERATOR + 1-CLICK CAPTURE)
+// -------------------------------------------------------------------------
+function ankiNormKey(text) {
+  return normalizeSpeechText(String(text || '')).toLowerCase();
+}
+
+function isInAnki(text) {
+  const k = ankiNormKey(text);
+  if (!k) return false;
+  return (state.ankiCards || []).some(c => ankiNormKey(c.front) === k);
+}
+
+function ankiSavePill(payload, { iconOnly = false } = {}) {
+  const saved = isInAnki(payload.front);
+  const attrs = `data-anki-front="${escapeHtml(payload.front)}" data-anki-back="${escapeHtml(payload.back || '')}" data-anki-ex="${escapeHtml(payload.example || '')}" data-anki-tag="${escapeHtml(payload.tag || 'Vocabulario')}" data-anki-speak="${escapeHtml(payload.speak || payload.front)}" data-anki-src="${escapeHtml(payload.source || 'captured')}"`;
+  if (iconOnly) {
+    return `<button type="button" ${attrs} class="studio-save-btn ${saved ? 'is-saved' : ''}" title="${saved ? 'Ya está en tu mazo Karten' : 'Guardar en Karten (Anki SRS)'}" aria-label="${saved ? 'Guardada en Karten' : 'Guardar en Karten'}">${saved ? '✓' : '🃏'}</button>`;
+  }
+  return `<button type="button" ${attrs} class="studio-porcelain-pill studio-porcelain-sm ${saved ? 'is-saved' : ''}" title="${saved ? 'Ya está en tu mazo Karten' : 'Guardar en Karten (Anki SRS)'}">${saved ? '✓ En Karten' : '🃏 Guardar'}</button>`;
+}
+
+function bindAnkiSaveButtons(root) {
+  if (!root || typeof root.querySelectorAll !== 'function') return;
+  root.querySelectorAll('[data-anki-front]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+      const added = saveCardToAnki({
+        front: btn.dataset.ankiFront,
+        back: btn.dataset.ankiBack,
+        example: btn.dataset.ankiEx,
+        tag: btn.dataset.ankiTag,
+        speak: btn.dataset.ankiSpeak,
+        source: btn.dataset.ankiSrc || 'captured'
+      });
+      if (added) {
+        btn.classList.add('is-saved');
+        if (btn.classList.contains('studio-save-btn')) btn.textContent = '✓';
+        else btn.textContent = '✓ En Karten';
+      }
+    });
+  });
+}
+
+function buildAutoAnkiPool() {
+  const pool = [];
+  const push = (front, back, example, cat, moduleId, speak = null) => {
+    if (!front || !back) return;
+    pool.push({ front, back, example: example || '', tag: cat, moduleId: moduleId || '', speak: speak || front, source: 'auto' });
+  };
+  PARTIKEL_REF.forEach(p => push(p.ex, `${p.p}: ${p.tone} — ${p.es}`, `EN: ${p.en}`, 'Partikeln', 'partikeln', p.ex));
+  FVG_BANK.forEach(f => push(`${f.noun} ${f.verb} ${f.prep}`.trim(), `${f.es} (B2: ${f.simple})`, f.fullEx, 'FVG', 'fvg', f.fullEx));
+  KONNEKTOR_DRILLS.forEach(k => push(k.full, `${k.ans} — ${k.es}`, k.trick, 'Konnektoren', 'konnektoren', k.full));
+  SYNTAX_MIRROR.forEach(s => push(s.c1, `B2: ${s.src}`, s.hint, 'C1 Syntax', 'c1_syntax', s.c1));
+  REKTION_BANK.forEach(r => push(`${r.inf} ${r.prep} + ${r.cas === 'A' ? 'Akk.' : 'Dat.'}`, r.es, `${r.wo}? → ${r.da}`, 'Rektion', 'rektion', `Genau ${r.da}!`));
+  REDEWENDUNGEN_BANK.forEach(rw => push(rw.idiom, rw.es, rw.ex, 'Redewendungen', 'sprechen', rw.ex));
+  SPRACHPERLEN.forEach(sp => push(sp.dePhrase, `${sp.esMeaning} (${sp.title})`, sp.tip, 'Sprachperlen', 'partikeln', sp.dePhrase));
+  if (typeof OTTO_MEMES !== 'undefined') {
+    OTTO_MEMES.forEach(om => push(om.de, om.es, om.vibe, 'Umgangssprache', 'sprechen', om.de));
+  }
+  DATIV_AKK_VERBS_REF.forEach(row => {
+    push(row.akkEx, `${row.akk} (Akkusativ)`, 'Par trampa Dativ vs. Akkusativ', 'A1→C2', 'fundamente', row.akkEx);
+    push(row.datEx, `${row.dat} (Dativ)`, 'Par trampa Dativ vs. Akkusativ', 'A1→C2', 'fundamente', row.datEx);
+  });
+  return pool;
+}
+
+function getModuleErrorWeight(moduleId) {
+  let weight = 1;
+  if ((state.ankiWeakIds || []).includes(moduleId)) weight += 2.5;
+  const tm = (state.masteryByMod && state.masteryByMod[moduleId]) || {};
+  let right = 0, total = 0;
+  Object.values(tm).forEach(s => { right += s.right || 0; total += s.total || 0; });
+  if (total > 0) weight += (1 - right / total) * 2.2;
+  return weight;
+}
+
+function pushRotatedKey(front) {
+  const k = ankiNormKey(front);
+  if (!k) return;
+  const list = Array.isArray(state.ankiRotatedKeys) ? state.ankiRotatedKeys.filter(x => x !== k) : [];
+  list.push(k);
+  state.ankiRotatedKeys = list.slice(-80);
+}
+
+function pickSmartAutoSuggestions(count = 6, filterCat = 'all') {
+  const notInAnki = buildAutoAnkiPool().filter(item => {
+    if (isInAnki(item.front)) return false;
+    if (filterCat !== 'all' && item.tag !== filterCat) return false;
+    return true;
+  });
+  if (!notInAnki.length) return [];
+
+  let rotSet = new Set(Array.isArray(state.ankiRotatedKeys) ? state.ankiRotatedKeys : []);
+  const unrotatedCount = notInAnki.filter(item => !rotSet.has(ankiNormKey(item.front))).length;
+  if (unrotatedCount === 0 && rotSet.size > 0 && filterCat === 'all') {
+    state.ankiRotatedKeys = [];
+    rotSet = new Set();
+  }
+
+  const scored = notInAnki.map(item => ({
+    item,
+    score: (rotSet.has(ankiNormKey(item.front)) ? -10 : 0) + getModuleErrorWeight(item.moduleId) + Math.random() * 1.4
+  })).sort((a, b) => b.score - a.score);
+
+  const chosen = [];
+  const usedCats = new Set();
+  for (const s of scored) {
+    if (chosen.length >= count) break;
+    if (filterCat === 'all' && !usedCats.has(s.item.tag)) {
+      chosen.push(s.item);
+      usedCats.add(s.item.tag);
+    }
+  }
+  for (const s of scored) {
+    if (chosen.length >= count) break;
+    if (!chosen.includes(s.item)) chosen.push(s.item);
+  }
+  return chosen;
+}
+
+function saveCardToAnki({ front, back, example = '', tag = 'Vocabulario', speak = '', source = 'user', silent = false }) {
+  const cleanFront = String(front || '').trim();
+  const cleanBack = String(back || '').trim();
+  if (!cleanFront) return false;
+  if (isInAnki(cleanFront)) {
+    if (!silent) showToast('ℹ️ Esa carta ya está en tu mazo Karten.');
+    return false;
+  }
+  state.ankiCards.unshift({
+    id: `ak-${Date.now()}-${Math.floor(Math.random() * 100000)}`,
+    front: cleanFront,
+    back: cleanBack || 'Revisá el contexto / matiz en alemán.',
+    example: String(example || '').trim(),
+    tag: String(tag || 'Vocabulario').trim(),
+    speak: String(speak || cleanFront).trim(),
+    source,
+    reps: 0,
+    interval: 0,
+    ease: 2.5,
+    dueAt: Date.now(),
+    createdAt: Date.now()
+  });
+  state.ankiSeeded = true;
+  saveState();
+  renderHeaderStats();
+  if (!silent) showToast(`🃏 Guardada en Karten: «${cleanFront.slice(0, 32)}${cleanFront.length > 32 ? '…' : ''}»`);
+  return true;
+}
+
+function ensureDailyAnkiDrip() {
+  const today = todayKey();
+  if (!state.ankiSeeded && state.ankiCards.length === 0) {
+    const starter = pickSmartAutoSuggestions(10, 'all');
+    starter.forEach(item => {
+      state.ankiCards.push({
+        id: `ak-seed-${Date.now()}-${Math.floor(Math.random() * 100000)}`,
+        front: item.front,
+        back: item.back,
+        example: item.example,
+        tag: item.tag,
+        speak: item.speak,
+        source: 'auto',
+        reps: 0,
+        interval: 0,
+        ease: 2.5,
+        dueAt: Date.now(),
+        createdAt: Date.now()
+      });
+    });
+    state.ankiSeeded = true;
+    state.ankiAutoDailyDate = today;
+    state.ankiAutoAddedToday = starter.length;
+    saveState();
+    return starter.length;
+  }
+  if (state.ankiAutoDailyDate !== today) {
+    state.ankiAutoDailyDate = today;
+    state.ankiAutoAddedToday = 0;
+    state.ankiSeeded = true;
+    let added = 0;
+    if (getDueAnkiCards().length < 14) {
+      added = addSmartBatchToAnki(4, { silent: true });
+    }
+    saveState();
+    return added;
+  }
+  return 0;
+}
+
+function ensureInitialAnkiDeck() {
+  return ensureDailyAnkiDrip();
+}
+
+function addSmartBatchToAnki(count = 6, { silent = false } = {}) {
+  const today = todayKey();
+  if (state.ankiAutoDailyDate !== today) {
+    state.ankiAutoDailyDate = today;
+    state.ankiAutoAddedToday = 0;
+  }
+  const picks = pickSmartAutoSuggestions(count, 'all');
+  if (!picks.length) {
+    if (!silent) showToast('🎉 ¡Ya agregaste todas las cartas automáticas del catálogo!');
+    return 0;
+  }
+  picks.forEach(item => {
+    state.ankiCards.unshift({
+      id: `ak-auto-${Date.now()}-${Math.floor(Math.random() * 100000)}`,
+      front: item.front,
+      back: item.back,
+      example: item.example,
+      tag: item.tag,
+      speak: item.speak,
+      source: 'auto',
+      reps: 0,
+      interval: 0,
+      ease: 2.5,
+      dueAt: Date.now(),
+      createdAt: Date.now()
+    });
+  });
+  state.ankiSeeded = true;
+  state.ankiAutoAddedToday = (Number(state.ankiAutoAddedToday) || 0) + picks.length;
+  saveState();
+  renderHeaderStats();
+  if (!silent) showToast(`✨ +${picks.length} cartas inteligentes sumadas a tu mazo.`);
+  return picks.length;
+}
+
+function rotateFreshAutoCards(maxRotate = 5) {
+  const candidates = (state.ankiCards || []).filter(c => c.source === 'auto' && (Number(c.reps) || 0) === 0);
+  if (!candidates.length) {
+    return addSmartBatchToAnki(4);
+  }
+  const toRotate = candidates.slice(-maxRotate);
+  const removeIds = new Set(toRotate.map(c => c.id));
+  toRotate.forEach(c => pushRotatedKey(c.front));
+  const kept = (state.ankiCards || []).filter(c => !removeIds.has(c.id));
+  state.ankiCards = kept;
+
+  const removedKeySet = new Set(toRotate.map(c => ankiNormKey(c.front)));
+  const picks = pickSmartAutoSuggestions(toRotate.length + 4, 'all')
+    .filter(item => !removedKeySet.has(ankiNormKey(item.front)))
+    .slice(0, toRotate.length);
+
+  picks.forEach(item => {
+    state.ankiCards.unshift({
+      id: `ak-rot-${Date.now()}-${Math.floor(Math.random() * 100000)}`,
+      front: item.front,
+      back: item.back,
+      example: item.example,
+      tag: item.tag,
+      speak: item.speak,
+      source: 'auto',
+      reps: 0,
+      interval: 0,
+      ease: 2.5,
+      dueAt: Date.now(),
+      createdAt: Date.now()
+    });
+  });
+
+  if (picks.length < toRotate.length) {
+    toRotate.slice(picks.length).forEach(oldCard => state.ankiCards.push(oldCard));
+  }
+
+  state.ankiSeeded = true;
+  state.ankiFlipped = false;
+  saveState();
+  renderHeaderStats();
+  showToast(`🔄 ${picks.length} cartas rotadas por nuevas del catálogo`);
+  return picks.length;
+}
+
+function formatSm2Label(days) {
+  if (days <= 0) return '< 1 min';
+  if (days < 1) return `${Math.max(1, Math.round(days * 24))} h`;
+  if (days < 30) return `${Math.round(days)} d`;
+  const m = (days / 30).toFixed(1).replace(/\.0$/, '');
+  return `${m} mes`;
+}
+
+function computeSm2Next(card, grade) {
+  let reps = Number(card.reps) || 0;
+  let interval = Number(card.interval) || 0;
+  let ease = Number(card.ease) || 2.5;
+  const now = Date.now();
+  const DAY = 86400000;
+
+  if (grade === 'again') {
+    reps = 0;
+    interval = 0;
+    ease = Math.max(1.3, +(ease - 0.2).toFixed(2));
+    return { reps, interval, ease, dueAt: now + 45000, label: '< 1 min' };
+  }
+  if (grade === 'hard') {
+    if (reps === 0) interval = 0.5;
+    else interval = Math.max(1, +(interval * 1.2).toFixed(1));
+    ease = Math.max(1.3, +(ease - 0.15).toFixed(2));
+    reps += 1;
+    return { reps, interval, ease, dueAt: now + Math.round(interval * DAY), label: formatSm2Label(interval) };
+  }
+  if (grade === 'easy') {
+    if (reps === 0) interval = 4;
+    else if (reps === 1) interval = 8;
+    else interval = Math.max(4, +(interval * ease * 1.3).toFixed(1));
+    ease = Math.min(3.2, +(ease + 0.15).toFixed(2));
+    reps += 1;
+    return { reps, interval, ease, dueAt: now + Math.round(interval * DAY), label: formatSm2Label(interval) };
+  }
+  // good
+  if (reps === 0) interval = 1;
+  else if (reps === 1) interval = 6;
+  else interval = Math.max(2, +(interval * ease).toFixed(1));
+  reps += 1;
+  return { reps, interval, ease, dueAt: now + Math.round(interval * DAY), label: formatSm2Label(interval) };
+}
+
+function getDueAnkiCards() {
+  const now = Date.now();
+  return (state.ankiCards || [])
+    .filter(c => (c.dueAt || 0) <= now)
+    .sort((a, b) => (a.dueAt || 0) - (b.dueAt || 0));
+}
+
+function reviewAnkiCard(cardId, grade) {
+  const card = (state.ankiCards || []).find(c => c.id === cardId);
+  if (!card) return;
+  const next = computeSm2Next(card, grade);
+  card.reps = next.reps;
+  card.interval = next.interval;
+  card.ease = next.ease;
+  card.dueAt = next.dueAt;
+  state.ankiFlipped = false;
+  state.ankiSessionDone += 1;
+
+  const xpMap = { again: 0, hard: 5, good: 10, easy: 12 };
+  const today = todayKey();
+  if (state.dailyDate !== today) { state.dailyDate = today; state.dailyCount = 0; }
+  state.dailyCount += 1;
+  if (!state.stats.daysPracticed.includes(today)) state.stats.daysPracticed.push(today);
+  if (grade !== 'again') {
+    state.xp += xpMap[grade] || 10;
+    state.stats.totalCorrect = (state.stats.totalCorrect || 0) + 1;
+  }
+  checkAndUnlockBadges();
+  playChime(grade !== 'again');
+  if (getDueAnkiCards().length === 0 && (Number(state.ankiAutoAddedToday) || 0) < 18) {
+    const added = addSmartBatchToAnki(3, { silent: true });
+    if (added > 0) showToast(`✨ ¡Tanda completada! +${added} cartas nuevas sumadas automáticamente`);
+  }
+  saveState();
+  renderHeaderStats();
+}
+
+function renderAnki(container) {
+  ensureInitialAnkiDeck();
+  const cards = state.ankiCards || [];
+  const due = getDueAnkiCards();
+  const freshCount = cards.filter(c => (c.reps || 0) === 0).length;
+  const masteredCount = cards.filter(c => (c.interval || 0) >= 14).length;
+
+  const subnavHtml = `
+    <div class="studio-anki-subnav">
+      <div class="tab-strip studio-tabs-pill" role="tablist" aria-label="Secciones de Karten">
+        <button type="button" data-anki-tab="study" class="studio-tab-btn ${state.ankiTab === 'study' ? 'is-active' : ''}">🧠 Repasar (${due.length})</button>
+        <button type="button" data-anki-tab="suggest" class="studio-tab-btn ${state.ankiTab === 'suggest' ? 'is-active' : ''}">✨ Sugeridas (Auto)</button>
+        <button type="button" data-anki-tab="manage" class="studio-tab-btn ${state.ankiTab === 'manage' ? 'is-active' : ''}">➕ Mis Cartas (${cards.length})</button>
+      </div>
+    </div>
+  `;
+
+  const statsHtml = `
+    <div class="studio-anki-stats">
+      <div class="studio-vitrina-stat"><div class="studio-vitrina-val tabular-nums">${due.length}</div><div class="studio-vitrina-lbl">Pendientes hoy</div></div>
+      <div class="studio-vitrina-stat"><div class="studio-vitrina-val tabular-nums">${freshCount}</div><div class="studio-vitrina-lbl">Nuevas</div></div>
+      <div class="studio-vitrina-stat"><div class="studio-vitrina-val tabular-nums">${masteredCount}</div><div class="studio-vitrina-lbl">Dominadas (14d+)</div></div>
+      <div class="studio-vitrina-stat"><div class="studio-vitrina-val tabular-nums">${cards.length}</div><div class="studio-vitrina-lbl">Total en mazo</div></div>
+    </div>
+  `;
+
+  let bodyHtml = '';
+  if (state.ankiTab === 'study') {
+    const cur = due[0] || null;
+    if (!cur) {
+      bodyHtml = `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 sm:p-6 space-y-4 text-center">
+          <div class="studio-anki-empty-icon">${renderOttoSvg('celebrate', 64)}</div>
+          <div class="space-y-1">
+            <h2 class="text-lg sm:text-xl font-bold">¡Al día por hoy!</h2>
+            <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">Repasaste todas tus cartas vencidas${state.ankiSessionDone > 0 ? ` (${state.ankiSessionDone} en esta sesión)` : ''}. Sumá 6 nuevas sugeridas según tus errores o guardá una palabra propia.</p>
+          </div>
+          <div class="studio-pill-row">
+            <button type="button" id="btn-anki-auto-batch" class="px-4 py-2.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-bold cursor-pointer">✨ Generar +6 cartas inteligentes</button>
+            <button type="button" id="btn-anki-go-add" class="studio-porcelain-pill">➕ Añadir palabra propia</button>
+          </div>
+        </section>
+      `;
+    } else {
+      const srcLabel = cur.source === 'auto'
+        ? '✨ Auto'
+        : (cur.source === 'captured'
+          ? '📌 Capturada'
+          : (cur.source === 'mistake' ? '🎯 De error' : '✍️ Propia'));
+      const frontMain = state.ankiReverse ? cur.back : cur.front;
+      const frontSub = state.ankiReverse ? '¿Cómo se dice en alemán natural?' : 'Pensá el significado, matiz o ejemplo antes de girar.';
+      const backMain = state.ankiReverse ? cur.front : cur.back;
+      const gAgain = computeSm2Next(cur, 'again');
+      const gHard = computeSm2Next(cur, 'hard');
+      const gGood = computeSm2Next(cur, 'good');
+      const gEasy = computeSm2Next(cur, 'easy');
+
+      bodyHtml = `
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" id="btn-anki-rev" class="studio-porcelain-pill studio-porcelain-sm">${state.ankiReverse ? '🇪🇸 → 🇩🇪' : '🇩🇪 → 🇪🇸'}</button>
+              <button type="button" id="btn-anki-rotate" class="studio-porcelain-pill studio-porcelain-sm">🔄 Rotar nuevas</button>
+              <button type="button" id="btn-anki-auto-batch" class="studio-porcelain-pill studio-porcelain-sm">✨ +6 Auto</button>
+            </div>
+            <span class="text-xs font-semibold text-[var(--muted-foreground)] tabular-nums">${due.length} restantes hoy</span>
+          </div>
+
+          <div class="studio-anki-scene">
+            <div id="anki-flip-card" class="studio-anki-card ${state.ankiFlipped ? 'is-flipped' : ''}" role="button" tabindex="0" aria-label="Voltear tarjeta">
+              <div class="studio-anki-face studio-anki-front">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-2.5 py-0.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-bold text-[var(--primary)]">${escapeHtml(cur.tag)}</span>
+                    <span class="studio-anki-source">${srcLabel}</span>
+                  </div>
+                  ${!state.ankiReverse ? `<button type="button" data-anki-speak="${escapeHtml(cur.speak || cur.front)}" class="studio-audio-btn" title="Escuchar audio">🔊</button>` : ''}
+                </div>
+                <div class="text-center space-y-2 py-2">
+                  <div class="studio-de-hero">${escapeHtml(frontMain)}</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">${frontSub}</div>
+                </div>
+                <div class="text-center text-xs font-semibold text-[var(--muted-foreground)]">Tocá la carta o pulsá <strong>Espacio</strong> para girar ↻</div>
+              </div>
+
+              <div class="studio-anki-face studio-anki-back">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-bold" style="color: var(--success);">Respuesta · ${escapeHtml(cur.tag)}</span>
+                  <button type="button" data-anki-speak="${escapeHtml(cur.speak || cur.front)}" class="studio-audio-btn" title="Escuchar pronunciación">🔊</button>
+                </div>
+                <div class="text-center space-y-2 py-1">
+                  <div class="studio-de-hero">${escapeHtml(backMain)}</div>
+                  ${cur.example ? `<div class="studio-spotlight p-3 text-xs sm:text-sm leading-relaxed">${escapeHtml(cur.example)}</div>` : ''}
+                </div>
+                <div class="text-center text-xs text-[var(--muted-foreground)]">¿Qué tan bien la recordaste? Elegí abajo (teclas <strong>1–4</strong>)</div>
+              </div>
+            </div>
+          </div>
+
+          ${state.ankiFlipped ? `
+            <div class="studio-anki-ratings anim-pop">
+              <button type="button" class="studio-rate-btn" data-grade="again">
+                <span class="studio-rate-title">Otra vez</span>
+                <span class="studio-rate-int">${gAgain.label}</span>
+              </button>
+              <button type="button" class="studio-rate-btn" data-grade="hard">
+                <span class="studio-rate-title">Difícil</span>
+                <span class="studio-rate-int">${gHard.label}</span>
+              </button>
+              <button type="button" class="studio-rate-btn" data-grade="good">
+                <span class="studio-rate-title">Bien</span>
+                <span class="studio-rate-int">${gGood.label}</span>
+              </button>
+              <button type="button" class="studio-rate-btn" data-grade="easy">
+                <span class="studio-rate-title">Fácil</span>
+                <span class="studio-rate-int">${gEasy.label}</span>
+              </button>
+            </div>
+          ` : `
+            <div class="studio-pill-row">
+              <button type="button" id="btn-anki-reveal" class="px-5 py-2.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-bold cursor-pointer">Mostrar respuesta ↻</button>
+            </div>
+          `}
+        </div>
+      `;
+    }
+  } else if (state.ankiTab === 'suggest') {
+    const cats = ['all', 'Partikeln', 'FVG', 'Konnektoren', 'C1 Syntax', 'Rektion', 'Redewendungen', 'Sprachperlen', 'Umgangssprache', 'A1→C2'];
+    const picks = pickSmartAutoSuggestions(12, state.ankiFilterCat);
+    bodyHtml = `
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider" style="color: var(--indigo-ink);">✨ Generador Inteligente</div>
+            <h2 class="text-lg sm:text-xl font-bold">Cartas recomendadas según tu progreso</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Prioriza automáticamente los módulos donde tuviste más errores recientes.</p>
+          </div>
+          <button type="button" id="btn-anki-auto-batch" class="px-4 py-2 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-bold cursor-pointer">✨ Sumar +6 recomendadas</button>
+        </div>
+        <div class="studio-pill-row">
+          ${cats.map(cat => `<button type="button" data-anki-cat="${escapeHtml(cat)}" class="studio-porcelain-pill studio-porcelain-sm ${state.ankiFilterCat === cat ? 'is-active' : ''}">${cat === 'all' ? 'Todas' : escapeHtml(cat)}</button>`).join('')}
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          ${picks.length ? picks.map(item => `
+            <div class="studio-ref-card p-3.5 space-y-1.5">
+              <div class="flex items-start justify-between gap-2">
+                <span class="px-2 py-0.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-bold text-[var(--primary)]">${escapeHtml(item.tag)}</span>
+                <div class="flex items-center gap-1 shrink-0">
+                  ${ankiSavePill(item)}
+                  ${guideBtn(item.speak)}
+                </div>
+              </div>
+              <div class="studio-de-head text-sm sm:text-base">${escapeHtml(item.front)}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">${escapeHtml(item.back)}</div>
+              ${item.example ? `<div class="text-xs text-[var(--muted-foreground)]">💡 ${escapeHtml(item.example)}</div>` : ''}
+            </div>
+          `).join('') : `<div class="text-sm text-[var(--muted-foreground)] text-center p-4">¡Ya tenés todas las cartas de esta categoría en tu mazo!</div>`}
+        </div>
+      </section>
+    `;
+  } else {
+    const q = String(state.ankiSearch || '').trim().toLowerCase();
+    const filtered = cards.filter(c => {
+      if (!q) return true;
+      return c.front.toLowerCase().includes(q) || c.back.toLowerCase().includes(q) || (c.tag || '').toLowerCase().includes(q);
+    });
+    const now = Date.now();
+    bodyHtml = `
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3">
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-[var(--primary)]">✍️ Añadir carta propia</div>
+          <h2 class="text-lg sm:text-xl font-bold">Guardá cualquier palabra o frase</h2>
+        </div>
+        <form id="anki-form" class="space-y-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="anki-in-de" class="studio-anki-label">Alemán (palabra o frase)</label>
+              <input id="anki-in-de" type="text" class="studio-input" placeholder="Ej: in Kauf nehmen" value="${escapeHtml(state.ankiDraft.de)}" />
+            </div>
+            <div>
+              <label for="anki-in-es" class="studio-anki-label">Español / Matiz</label>
+              <input id="anki-in-es" type="text" class="studio-input" placeholder="Ej: aceptar como mal menor" value="${escapeHtml(state.ankiDraft.es)}" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="anki-in-ex" class="studio-anki-label">Ejemplo o pista (opcional)</label>
+              <input id="anki-in-ex" type="text" class="studio-input" placeholder="Ej: Das Risiko müssen wir in Kauf nehmen." value="${escapeHtml(state.ankiDraft.ex)}" />
+            </div>
+            <div>
+              <label for="anki-in-tag" class="studio-anki-label">Etiqueta</label>
+              <select id="anki-in-tag" class="studio-select">
+                ${['C1 · Vocabulario', 'Partikeln', 'FVG', 'Konnektoren', 'C1 Syntax', 'Rektion', 'Redewendungen', 'Umgangssprache', 'A1→C2'].map(tg => `<option value="${escapeHtml(tg)}" ${state.ankiDraft.tag === tg ? 'selected' : ''}>${escapeHtml(tg)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button type="button" id="btn-anki-test-voice" class="studio-porcelain-pill studio-porcelain-sm">🔊 Probar voz</button>
+            <button type="submit" id="btn-anki-submit" class="px-4 py-2 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-bold cursor-pointer">➕ Guardar en mazo</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm sm:text-base font-bold">Tu mazo (${filtered.length}/${cards.length})</h3>
+          <input id="anki-search" type="search" class="studio-input max-w-sm" placeholder="Buscar en tu mazo…" value="${escapeHtml(state.ankiSearch)}" />
+        </div>
+        <div class="space-y-2">
+          ${filtered.length ? filtered.map(c => {
+            const diffDays = (c.dueAt - now) / 86400000;
+            const dueLbl = diffDays <= 0 ? 'Hoy' : `En ${formatSm2Label(diffDays)}`;
+            return `
+              <div class="studio-ref-card p-3 studio-anki-list-row">
+                <div class="space-y-0.5 min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="studio-de-head text-sm">${escapeHtml(c.front)}</span>
+                    <span class="px-2 py-0.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold text-[var(--primary)]">${escapeHtml(c.tag)}</span>
+                  </div>
+                  <div class="text-xs text-[var(--muted-foreground)]">${escapeHtml(c.back)}</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="text-xs font-bold tabular-nums text-[var(--muted-foreground)]">${dueLbl}</span>
+                  ${guideBtn(c.speak || c.front)}
+                  <button type="button" data-anki-reset="${escapeHtml(c.id)}" class="studio-audio-btn" title="Repasar hoy otra vez">↺</button>
+                  <button type="button" data-anki-del="${escapeHtml(c.id)}" class="studio-audio-btn" title="Eliminar carta">🗑️</button>
+                </div>
+              </div>
+            `;
+          }).join('') : `<div class="text-xs text-[var(--muted-foreground)] text-center p-4">No se encontraron cartas con ese filtro.</div>`}
+        </div>
+      </section>
+    `;
+  }
+
+  container.innerHTML = `<div class="space-y-4 anim-pop">${statsHtml}${subnavHtml}${bodyHtml}</div>`;
+
+  container.querySelectorAll('[data-anki-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.ankiTab = btn.dataset.ankiTab;
+      state.ankiFlipped = false;
+      renderAnki(container);
+    });
+  });
+  const flipCard = document.getElementById('anki-flip-card');
+  if (flipCard) flipCard.addEventListener('click', () => {
+    state.ankiFlipped = !state.ankiFlipped;
+    renderAnki(container);
+  });
+  const revBtn = document.getElementById('btn-anki-reveal');
+  if (revBtn) revBtn.addEventListener('click', () => { state.ankiFlipped = true; renderAnki(container); });
+  const modeBtn = document.getElementById('btn-anki-rev');
+  if (modeBtn) modeBtn.addEventListener('click', () => {
+    state.ankiReverse = !state.ankiReverse;
+    state.ankiFlipped = false;
+    saveState();
+    renderAnki(container);
+  });
+  const rotateBtn = document.getElementById('btn-anki-rotate');
+  if (rotateBtn) rotateBtn.addEventListener('click', () => {
+    rotateFreshAutoCards(5);
+    renderAnki(container);
+  });
+  const autoBtn = document.getElementById('btn-anki-auto-batch');
+  if (autoBtn) autoBtn.addEventListener('click', () => {
+    addSmartBatchToAnki(6);
+    renderAnki(container);
+  });
+  const goAdd = document.getElementById('btn-anki-go-add');
+  if (goAdd) goAdd.addEventListener('click', () => { state.ankiTab = 'manage'; renderAnki(container); });
+  container.querySelectorAll('[data-anki-speak]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+      speakDe(btn.dataset.ankiSpeak);
+    });
+  });
+  container.querySelectorAll('[data-speak]').forEach(btn => {
+    btn.addEventListener('click', () => speakDe(btn.dataset.speak));
+  });
+  container.querySelectorAll('[data-grade]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const dueNow = getDueAnkiCards();
+      if (dueNow[0]) {
+        reviewAnkiCard(dueNow[0].id, btn.dataset.grade);
+        renderAnki(container);
+      }
+    });
+  });
+  container.querySelectorAll('[data-anki-cat]').forEach(btn => {
+    btn.addEventListener('click', () => { state.ankiFilterCat = btn.dataset.ankiCat; renderAnki(container); });
+  });
+  bindAnkiSaveButtons(container);
+
+  const form = document.getElementById('anki-form');
+  if (form) {
+    const inDe = document.getElementById('anki-in-de');
+    const inEs = document.getElementById('anki-in-es');
+    const inEx = document.getElementById('anki-in-ex');
+    const inTag = document.getElementById('anki-in-tag');
+    const testBtn = document.getElementById('btn-anki-test-voice');
+    if (testBtn) testBtn.addEventListener('click', () => speakDe((inDe && inDe.value) || ''));
+    form.addEventListener('submit', e => {
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      const added = saveCardToAnki({
+        front: inDe ? inDe.value : '',
+        back: inEs ? inEs.value : '',
+        example: inEx ? inEx.value : '',
+        tag: inTag ? inTag.value : 'C1 · Vocabulario',
+        source: 'user'
+      });
+      if (added) {
+        state.ankiDraft = { de: '', es: '', ex: '', tag: (inTag && inTag.value) || 'C1 · Vocabulario' };
+        renderAnki(container);
+      }
+    });
+  }
+  const searchEl = document.getElementById('anki-search');
+  if (searchEl) searchEl.addEventListener('input', () => {
+    state.ankiSearch = searchEl.value;
+    renderAnki(container);
+  });
+  container.querySelectorAll('[data-anki-reset]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const c = state.ankiCards.find(x => x.id === btn.dataset.ankiReset);
+      if (c) { c.reps = 0; c.interval = 0; c.dueAt = Date.now(); saveState(); renderHeaderStats(); renderAnki(container); }
+    });
+  });
+  container.querySelectorAll('[data-anki-del]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.ankiCards = state.ankiCards.filter(x => x.id !== btn.dataset.ankiDel);
+      saveState();
+      renderHeaderStats();
+      renderAnki(container);
+    });
+  });
+}
+
+function hideSelectionChip() {
+  const host = document.getElementById('anki-selection-host');
+  if (!host) return;
+  host.classList.add('hidden');
+  host.innerHTML = '';
+}
+
+function checkTextSelectionForAnki() {
+  if (state.isAnki || typeof window === 'undefined' || typeof window.getSelection !== 'function') return;
+  const sel = window.getSelection();
+  const txt = sel ? String(sel.toString() || '').replace(/\s+/g, ' ').trim() : '';
+  if (txt.length < 2 || txt.length > 70) {
+    hideSelectionChip();
+    return;
+  }
+  const host = document.getElementById('anki-selection-host');
+  if (!host) return;
+  const short = txt.length > 28 ? `${txt.slice(0, 28)}…` : txt;
+  host.classList.remove('hidden');
+  host.innerHTML = `<button type="button" id="btn-sel-to-anki" class="studio-sel-chip anim-pop">🃏 Guardar «${escapeHtml(short)}» en Karten</button>`;
+  const btn = document.getElementById('btn-sel-to-anki');
+  if (btn) btn.addEventListener('click', () => {
+    state.ankiDraft = { de: txt, es: '', ex: '', tag: 'C1 · Vocabulario' };
+    hideSelectionChip();
+    openAnki('manage');
+  });
+}
+
+// -------------------------------------------------------------------------
 // GLOBAL LISTENERS & BOOT
 // -------------------------------------------------------------------------
 function bindGlobalControls() {
@@ -1987,8 +2857,10 @@ function bindGlobalControls() {
   });
   on('btn-tagesmix-open', 'click', openTagesMix);
   on('btn-fundamente-open', 'click', openFundamente);
+  on('btn-anki-open', 'click', () => openAnki());
   on('btn-badges-open', 'click', () => {
     clearAllTimers();
+    state.isAnki = false;
     state.showVitrina = !state.showVitrina;
     renderHeaderStats();
     renderTabs();
@@ -2039,13 +2911,36 @@ function bindGlobalControls() {
   on('btn-reset-cancel', 'click', () => { state.confirmReset = false; renderHeaderStats(); });
   on('btn-reset-confirm', 'click', resetAllHistory);
 
+  const viewHost = document.getElementById('view-container');
+  if (viewHost) {
+    viewHost.addEventListener('mouseup', () => setTimeout(checkTextSelectionForAnki, 30));
+    viewHost.addEventListener('keyup', () => setTimeout(checkTextSelectionForAnki, 30));
+  }
+
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && (state.activePerle || state.perleAllSeen || state.activeOttoMeme)) {
+    if (e.key === 'Escape') {
+      hideSelectionChip();
       if (state.activeOttoMeme) { state.activeOttoMeme = null; stopDeAudio(); renderOttoMemePopup(); }
       if (state.activePerle || state.perleAllSeen) { state.activePerle = null; state.perleAllSeen = false; renderSprachperlePopup(); }
       return;
     }
-    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
+    if (state.isAnki && state.ankiTab === 'study') {
+      const dueNow = getDueAnkiCards();
+      if (!dueNow.length) return;
+      if (e.key === ' ') {
+        if (typeof e.preventDefault === 'function') e.preventDefault();
+        const f = document.getElementById('anki-flip-card');
+        if (f) f.click();
+      } else if (state.ankiFlipped && ['1', '2', '3', '4'].includes(e.key)) {
+        const grades = ['again', 'hard', 'good', 'easy'];
+        const b = document.querySelector(`[data-grade="${grades[Number(e.key) - 1]}"]`);
+        if (b) b.click();
+      } else if (e.key === 'a' || e.key === 'r' || e.key === 'A' || e.key === 'R') {
+        speakDe(dueNow[0].speak || dueNow[0].front);
+      }
+      return;
+    }
     if (['1', '2', '3', '4'].includes(e.key)) {
       const idx = Number(e.key) - 1;
       const b = document.querySelector(`[data-drill-opt="${idx}"]`) || document.querySelector(`[data-mir-opt="${idx}"]`);
@@ -2088,6 +2983,7 @@ function initPwa() {
 }
 
 loadState();
+ensureDailyAnkiDrip();
 applyTheme();
 bindGlobalControls();
 initPwa();

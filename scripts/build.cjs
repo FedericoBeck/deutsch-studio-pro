@@ -141,6 +141,10 @@ const bodyHtml = `<body class="antialiased m-0 p-0">
           <span class="studio-space-label">🧱 A1→C2 (∞)</span>
           <span id="fundamente-header-count" class="studio-space-pill tabular-nums">0</span>
         </button>
+        <button id="btn-anki-open" type="button" class="studio-space-btn studio-space-indigo" title="Anki SRS inteligente: repaso espaciado automático + tus palabras guardadas">
+          <span class="studio-space-label">🃏 Karten (SRS)</span>
+          <span id="anki-header-count" class="studio-space-pill tabular-nums">0</span>
+        </button>
         <button id="btn-badges-open" type="button" class="studio-space-btn studio-space-card" title="Ver medallas, rangos y progreso">
           <span class="studio-space-label">🏅 Medallas</span>
           <span id="badge-header-count" class="studio-space-pill tabular-nums">0/20</span>
@@ -218,6 +222,7 @@ const bodyHtml = `<body class="antialiased m-0 p-0">
       </div>
     </div>
 
+    <div id="anki-selection-host" class="hidden fixed bottom-4 left-4 right-4 z-50 flex justify-center studio-sel-wrap"></div>
     <aside id="otto-meme-host" aria-live="polite" class="hidden fixed bottom-4 left-4 right-4 sm:right-auto z-50 max-w-sm"></aside>
     <aside id="perle-popup-host" aria-live="polite" class="hidden fixed bottom-4 right-4 left-4 sm:left-auto z-50 max-w-sm"></aside>
   </div>`;
@@ -611,6 +616,25 @@ const atelierCss = `    /* === ATELIER BERLIN · 2-COLUMN STUDIO SHELL === */
     }
     html[data-theme="dark"] .studio-space-tertiary.is-active { color: #1b0905; }
     .studio-space-tertiary.is-active .studio-space-pill { background: rgba(255, 255, 255, 0.24); color: inherit; }
+    .studio-space-indigo {
+      background-color: color-mix(in srgb, var(--indigo-tint) 76%, var(--glass-bg));
+      background-image:
+        radial-gradient(circle at 8% 12%, color-mix(in srgb, var(--chart-5) 22%, transparent) 0%, transparent 58%),
+        radial-gradient(circle at 92% 88%, color-mix(in srgb, var(--chart-1) 18%, transparent) 0%, transparent 60%);
+      color: var(--indigo-ink);
+      border-color: color-mix(in srgb, var(--chart-5) 24%, var(--glass-stroke));
+    }
+    .studio-space-indigo.is-active {
+      background-color: color-mix(in srgb, var(--chart-5) 88%, transparent);
+      background-image:
+        radial-gradient(circle at 14% 0%, rgba(255, 255, 255, 0.26) 0%, transparent 56%),
+        linear-gradient(135deg, var(--chart-5) 0%, var(--chart-1) 100%);
+      color: #ffffff;
+      border-color: color-mix(in srgb, var(--chart-5) 72%, var(--glass-rim));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 6px 18px color-mix(in srgb, var(--chart-5) 28%, transparent);
+    }
+    html[data-theme="dark"] .studio-space-indigo.is-active { color: #130d24; }
+    .studio-space-indigo.is-active .studio-space-pill { background: rgba(255, 255, 255, 0.24); color: inherit; }
     .studio-space-card {
       background-color: var(--glass-pill);
       background-image:
@@ -894,7 +918,8 @@ const atelierCss = `    /* === ATELIER BERLIN · 2-COLUMN STUDIO SHELL === */
     .studio-masthead::after,
     .studio-spotlight::after,
     .studio-perle-card::after,
-    .studio-otto-meme-card::after {
+    .studio-otto-meme-card::after,
+    .studio-anki-face::after {
       content: "";
       position: absolute;
       inset: 0;
@@ -1597,6 +1622,193 @@ const atelierCss = `    /* === ATELIER BERLIN · 2-COLUMN STUDIO SHELL === */
       border-radius: 9999px;
       background: var(--secondary-high);
       overflow: hidden;
+    }
+
+    /* === KARTEN (ANKI SRS · LIQUID GLASS 3D FLIP) === */
+    .studio-anki-subnav { display: flex; justify-content: center; }
+    .studio-anki-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.5rem;
+    }
+    @media (min-width: 640px) {
+      .studio-anki-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .studio-anki-scene { perspective: 1200px; width: 100%; }
+    .studio-anki-card {
+      position: relative;
+      width: 100%;
+      min-height: 19.5rem;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      transition: transform 0.56s var(--ease-spring);
+      cursor: pointer;
+    }
+    .studio-anki-card.is-flipped { transform: rotateY(180deg); }
+    .studio-anki-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1.65rem;
+      padding: 1.45rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.9rem;
+      overflow: hidden;
+      border: 1px solid var(--glass-stroke);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      backdrop-filter: blur(24px) saturate(180%);
+      box-shadow: inset 0 1.5px 0 var(--glass-rim), inset 0 -1px 0 var(--glass-rim-soft), var(--m3-elev-2);
+    }
+    .studio-anki-front {
+      background-color: var(--glass-bg);
+      background-image:
+        radial-gradient(circle at 8% 10%, color-mix(in srgb, var(--chart-5) 20%, transparent) 0%, transparent 56%),
+        radial-gradient(circle at 92% 16%, color-mix(in srgb, var(--primary) 18%, transparent) 0%, transparent 56%),
+        radial-gradient(circle at 50% 100%, color-mix(in srgb, var(--accent-gold) 14%, transparent) 0%, transparent 58%);
+    }
+    .studio-anki-back {
+      transform: rotateY(180deg);
+      background-color: var(--glass-bg);
+      background-image:
+        radial-gradient(circle at 10% 8%, color-mix(in srgb, var(--success) 22%, transparent) 0%, transparent 56%),
+        radial-gradient(circle at 92% 90%, color-mix(in srgb, var(--accent-gold) 20%, transparent) 0%, transparent 58%),
+        radial-gradient(circle at 88% 10%, color-mix(in srgb, var(--chart-1) 14%, transparent) 0%, transparent 54%);
+    }
+    .studio-anki-ratings {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.55rem;
+    }
+    @media (min-width: 640px) {
+      .studio-anki-ratings { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .studio-rate-btn {
+      padding: 0.72rem 0.65rem;
+      border-radius: 1.05rem;
+      border: 1.5px solid var(--glass-stroke);
+      background: var(--glass-pill);
+      -webkit-backdrop-filter: blur(14px) saturate(160%);
+      backdrop-filter: blur(14px) saturate(160%);
+      color: var(--foreground);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.16rem;
+      box-shadow: inset 0 1px 0 var(--glass-rim), 0 2px 0 var(--m3-tactile-rim), var(--m3-elev-1);
+      transition: transform 0.14s var(--ease-spring), box-shadow 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+    }
+    .studio-rate-btn:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 var(--glass-rim), 0 4px 0 var(--m3-tactile-rim), var(--m3-elev-2); }
+    .studio-rate-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--m3-tactile-rim); }
+    .studio-rate-btn[data-grade="again"] { background: color-mix(in srgb, var(--error-container) 78%, var(--glass-pill)); border-color: color-mix(in srgb, var(--error) 46%, var(--glass-stroke)); }
+    .studio-rate-btn[data-grade="again"] .studio-rate-title { color: var(--error); }
+    .studio-rate-btn[data-grade="hard"] { background: color-mix(in srgb, var(--accent-gold-bg) 78%, var(--glass-pill)); border-color: color-mix(in srgb, var(--accent-gold) 46%, var(--glass-stroke)); }
+    .studio-rate-btn[data-grade="hard"] .studio-rate-title { color: var(--accent-gold); }
+    .studio-rate-btn[data-grade="good"] { background: color-mix(in srgb, var(--success-container) 78%, var(--glass-pill)); border-color: color-mix(in srgb, var(--success) 48%, var(--glass-stroke)); }
+    .studio-rate-btn[data-grade="good"] .studio-rate-title { color: var(--success); }
+    .studio-rate-btn[data-grade="easy"] { background: color-mix(in srgb, var(--indigo-tint) 82%, var(--glass-pill)); border-color: color-mix(in srgb, var(--chart-5) 48%, var(--glass-stroke)); }
+    .studio-rate-btn[data-grade="easy"] .studio-rate-title { color: var(--indigo-ink); }
+    .studio-rate-title { font-size: 0.84rem; font-weight: 800; }
+    .studio-rate-int { font-size: 0.7rem; font-weight: 600; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+    .studio-input,
+    .studio-select {
+      width: 100%;
+      font: inherit;
+      font-size: 0.84rem;
+      color: var(--foreground);
+      background: var(--glass-pill);
+      border: 1px solid var(--glass-stroke);
+      border-radius: 0.95rem;
+      padding: 0.62rem 0.85rem;
+      box-shadow: inset 0 1px 0 var(--glass-rim);
+      outline: none;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .studio-input:focus,
+    .studio-select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent);
+    }
+    .studio-save-btn {
+      width: 2.1rem;
+      height: 2.1rem;
+      flex: 0 0 2.1rem;
+      border-radius: 9999px;
+      background: var(--glass-pill);
+      -webkit-backdrop-filter: blur(12px) saturate(155%);
+      backdrop-filter: blur(12px) saturate(155%);
+      border: 1px solid var(--glass-stroke);
+      color: var(--foreground);
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 var(--glass-rim), 0 1.5px 0 var(--m3-tactile-rim), var(--m3-elev-1);
+      transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+    }
+    .studio-save-btn:hover { transform: translateY(-1px); border-color: var(--chart-5); }
+    .studio-save-btn.is-saved {
+      background: var(--success-container);
+      border-color: color-mix(in srgb, var(--success) 58%, transparent);
+      color: var(--success);
+    }
+    .studio-porcelain-pill.is-saved {
+      background: var(--success-container);
+      border-color: color-mix(in srgb, var(--success) 58%, transparent);
+      color: var(--success);
+    }
+    .studio-sel-wrap { pointer-events: none; }
+    .studio-sel-chip {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.56rem 1.05rem;
+      border-radius: 9999px;
+      background-color: var(--glass-bg);
+      background-image:
+        radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--chart-5) 26%, transparent) 0%, transparent 58%),
+        radial-gradient(circle at 92% 100%, color-mix(in srgb, var(--primary) 22%, transparent) 0%, transparent 58%);
+      -webkit-backdrop-filter: blur(24px) saturate(185%);
+      backdrop-filter: blur(24px) saturate(185%);
+      border: 1.5px solid color-mix(in srgb, var(--chart-5) 58%, var(--glass-stroke));
+      color: var(--foreground);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 var(--glass-rim), var(--m3-elev-3);
+      transition: transform 0.14s var(--ease-spring);
+    }
+    .studio-sel-chip:hover { transform: translateY(-2px); }
+    .studio-anki-source {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.16rem 0.55rem;
+      border-radius: 9999px;
+      font-size: 0.67rem;
+      font-weight: 700;
+      background: var(--glass-pill);
+      border: 1px solid var(--glass-stroke);
+      color: var(--muted-foreground);
+    }
+    .studio-anki-list-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+    }
+    .studio-anki-empty-icon { display: inline-flex; justify-content: center; }
+    .studio-anki-label { display: block; font-size: 0.72rem; font-weight: 700; color: var(--muted-foreground); margin-bottom: 0.28rem; }
+    @media (prefers-reduced-motion: reduce) {
+      .studio-anki-card { transition: none !important; }
     }`;
 
 const sharedAnimCss = `    .tab-strip::-webkit-scrollbar { height: 4px; }
@@ -1665,6 +1877,7 @@ const UTILS = {
   'px-3': '.px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }',
   'px-3.5': '.px-3\\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }',
   'px-4': '.px-4 { padding-left: 1rem; padding-right: 1rem; }',
+  'px-5': '.px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }',
   'py-0.5': '.py-0\\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }',
   'py-1': '.py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }',
   'py-1.5': '.py-1\\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }',
@@ -1777,7 +1990,10 @@ function extractClassesFromAttr(attrValue) {
     found.push(cls);
   }
   for (const expr of dynamicChunks) {
-    for (const sm of expr.matchAll(/['"]([^'"]*)['"]/g)) {
+    // Only extract class string literals from ternary result branches (after ? or :),
+    // skipping comparison operands like `state.ankiTab === 'study'`.
+    const sanitized = expr.replace(/(?:===|!==|==|!=)\s*['"][^'"]*['"]/g, '');
+    for (const sm of sanitized.matchAll(/['"]([^'"]*)['"]/g)) {
       for (const cls of sm[1].split(/\s+/).filter(Boolean)) {
         found.push(cls);
       }
