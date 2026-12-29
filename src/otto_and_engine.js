@@ -36,6 +36,25 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+function formatDePrompt(text, { resolved = false, answer = '' } = {}) {
+  const safe = escapeHtml(text);
+  if (!resolved) {
+    return safe.includes('___')
+      ? safe.replace(/___/g, '<span class="studio-blank-pill" aria-label="espacio">···</span>')
+      : safe;
+  }
+  const ans = String(answer || '').trim();
+  if (ans.length < 2) return safe;
+  const safeAns = escapeHtml(ans);
+  const escRe = safeAns.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`(^|[^a-zA-ZäöüßÄÖÜ0-9])(${escRe})(?=$|[^a-zA-ZäöüßÄÖÜ0-9])`, 'i');
+  return safe.replace(re, '$1<span class="studio-filled-pill">$2</span>');
+}
+
+function formatProsodyText(text) {
+  return escapeHtml(text).replace(/(\s*[|\/]\s*)/g, '<span class="studio-prosody-sep">$1</span>');
+}
+
 function todayKey() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -198,7 +217,9 @@ const state = {
   perleSessionAnswers: 0,
   lastPerleAt: 0,
   // Recent badge toast
-  recentBadges: []
+  recentBadges: [],
+  // Ephemeral sidebar UI state (not persisted)
+  chaptersExpanded: false
 };
 
 function currentModule() {
@@ -308,7 +329,7 @@ function resetAllHistory() {
 // -------------------------------------------------------------------------
 function renderOttoSvg(mood = 'idle', size = 50) {
   const s = Number(size) || 50;
-  const accent = mood === 'celebrate' || mood === 'proud' ? 'var(--success)' : mood === 'thinking' ? 'var(--chart-3)' : 'var(--primary)';
+  const accent = mood === 'celebrate' || mood === 'proud' ? 'var(--success)' : mood === 'thinking' ? 'var(--accent-gold)' : 'var(--primary)';
   const eyes = mood === 'sleepy'
     ? `<path d="M18 28 Q22 31 26 28" stroke="var(--foreground)" stroke-width="2.4" stroke-linecap="round" fill="none" />
        <path d="M34 28 Q38 31 42 28" stroke="var(--foreground)" stroke-width="2.4" stroke-linecap="round" fill="none" />`
@@ -325,10 +346,10 @@ function renderOttoSvg(mood = 'idle', size = 50) {
       <ellipse cx="30" cy="34" rx="19" ry="21" fill="var(--secondary)" stroke="${accent}" stroke-width="2.4"/>
       <ellipse cx="30" cy="42" rx="12" ry="11" fill="var(--card)" opacity="0.92"/>
       ${eyes}
-      <polygon points="30,32 26.5,37 33.5,37" fill="var(--chart-3)"/>
+      <polygon points="30,32 26.5,37 33.5,37" fill="var(--accent-gold)"/>
       <path d="M12 34 Q8 42 15 47" stroke="${accent}" stroke-width="2.5" stroke-linecap="round" fill="none"/>
       <path d="M48 34 Q52 42 45 47" stroke="${accent}" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-      <path d="M23 53 L21 56 M26 53 L26 56 M34 53 L34 56 M37 53 L39 56" stroke="var(--chart-3)" stroke-width="2" stroke-linecap="round"/>
+      <path d="M23 53 L21 56 M26 53 L26 56 M34 53 L34 56 M37 53 L39 56" stroke="var(--accent-gold)" stroke-width="2" stroke-linecap="round"/>
       ${mood === 'celebrate' ? '<text x="45" y="13" font-size="11">✨</text>' : ''}
       ${mood === 'proud' ? '<text x="44" y="13" font-size="11">🎓</text>' : ''}
       ${mood === 'thinking' ? '<text x="45" y="13" font-size="11">💡</text>' : ''}
@@ -651,13 +672,13 @@ function renderSprachperlePopup() {
   host.classList.remove('hidden');
   if (state.perleAllSeen) {
     host.innerHTML = `
-      <div class="bg-[var(--card)] border-2 rounded-2xl p-4 shadow-lg space-y-2.5 anim-pop" style="border-color: var(--primary);">
+      <div class="studio-perle-card p-4 space-y-2.5 anim-pop">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-bold uppercase tracking-wider text-[var(--primary)]">💎 30/30 Sprachperlen</span>
-          <button type="button" id="btn-perle-close" class="px-2 py-0.5 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">✕</button>
+          <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent-gold);">💎 30/30 Sprachperlen</span>
+          <button type="button" id="btn-perle-close" class="studio-audio-btn" aria-label="Cerrar">✕</button>
         </div>
         <p class="text-xs text-[var(--muted-foreground)]">¡Ya descubriste las 30 perlas C1/C2! Podés reiniciar la colección cuando quieras.</p>
-        <button type="button" id="btn-perle-reset" class="px-3 py-1.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer">Reiniciar Sprachperlen</button>
+        <button type="button" id="btn-perle-reset" class="px-3.5 py-1.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer border border-transparent">Reiniciar Sprachperlen</button>
       </div>
     `;
     const c = document.getElementById('btn-perle-close');
@@ -668,19 +689,19 @@ function renderSprachperlePopup() {
   }
   const p = state.activePerle;
   host.innerHTML = `
-    <div class="bg-[var(--card)] border-2 rounded-2xl p-4 shadow-lg space-y-2 anim-pop" style="border-color: var(--primary);">
+    <div class="studio-perle-card p-4 space-y-2.5 anim-pop">
       <div class="flex items-center justify-between gap-2">
-        <span class="text-xs font-bold uppercase tracking-wider text-[var(--primary)]">💎 Sprachperle · ${escapeHtml(p.cat)} (${state.seenPerlen.length}/${SPRACHPERLEN.length})</span>
-        <button type="button" id="btn-perle-close" class="px-2 py-0.5 rounded-lg text-xs font-bold bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">✕</button>
+        <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent-gold);">💎 Sprachperle · ${escapeHtml(p.cat)} (${state.seenPerlen.length}/${SPRACHPERLEN.length})</span>
+        <button type="button" id="btn-perle-close" class="studio-audio-btn" aria-label="Cerrar">✕</button>
       </div>
       <div class="text-sm font-bold">${escapeHtml(p.title)}</div>
-      <div class="p-2.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)] space-y-1">
+      <div class="studio-spotlight p-3 space-y-1">
         <div class="text-xs sm:text-sm font-bold">${escapeHtml(p.dePhrase)}</div>
         <div class="text-xs text-[var(--muted-foreground)]">${escapeHtml(p.esMeaning)}</div>
       </div>
       <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${escapeHtml(p.tip)}</p>
       <div class="flex items-center justify-between gap-2 pt-1">
-        <button type="button" id="btn-perle-speak" class="px-2.5 py-1 rounded-lg bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold cursor-pointer">🔊 Escuchar</button>
+        <button type="button" id="btn-perle-speak" class="studio-porcelain-pill studio-porcelain-sm">🔊 Escuchar</button>
         <button type="button" id="btn-perle-mute" class="text-xs text-[var(--muted-foreground)] cursor-pointer bg-transparent border border-transparent">Pausar hoy</button>
       </div>
     </div>
@@ -803,14 +824,45 @@ function applyTheme() {
   if (typeof document === 'undefined' || !document.documentElement) return;
   if (state.theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
   else document.documentElement.removeAttribute('data-theme');
+  if (typeof document.querySelector === 'function') {
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme && typeof metaTheme.setAttribute === 'function') {
+      metaTheme.setAttribute('content', state.theme === 'dark' ? '#11100f' : '#f9f8f6');
+    }
+  }
 }
 
 function renderHeaderStats() {
-  const mod = state.isTagesMix ? TAGESMIX_META : (state.isFundamente ? FUNDAMENTE_META : currentModule());
+  const rank = getRankInfo(state.xp);
+  const masthead = document.getElementById('studio-masthead');
+  const stageTitleEl = document.getElementById('stage-title');
   const badgeEl = document.getElementById('topic-header-badge');
   const subEl = document.getElementById('topic-header-subtitle');
-  if (badgeEl) badgeEl.textContent = mod.badge;
-  if (subEl) subEl.textContent = mod.subtitle;
+
+  if (state.showVitrina) {
+    if (masthead) masthead.dataset.tone = 'gold';
+    if (badgeEl) badgeEl.textContent = 'Tu Progreso · B2 → C2';
+    if (stageTitleEl) stageTitleEl.textContent = 'Vitrina de Medallas y Rangos';
+    if (subEl) subEl.textContent = `${rank.current.icon} ${rank.current.title} · ${state.xp} XP acumulados (${rank.next ? `faltan ${rank.next.minXp - state.xp} XP para ${rank.next.title}` : 'rango máximo alcanzado'}).`;
+  } else if (state.isTagesMix) {
+    if (masthead) masthead.dataset.tone = 'indigo';
+    if (badgeEl) badgeEl.textContent = TAGESMIX_META.badge;
+    if (stageTitleEl) stageTitleEl.textContent = TAGESMIX_META.title;
+    if (subEl) subEl.textContent = TAGESMIX_META.subtitle;
+  } else if (state.isFundamente) {
+    if (masthead) masthead.dataset.tone = 'indigo';
+    if (badgeEl) badgeEl.textContent = FUNDAMENTE_META.badge;
+    if (stageTitleEl) stageTitleEl.textContent = FUNDAMENTE_META.title;
+    if (subEl) subEl.textContent = FUNDAMENTE_META.subtitle;
+  } else {
+    const mod = currentModule();
+    const modIndex = Math.max(0, MODULES.findIndex(m => m.id === mod.id));
+    const modNum = String(modIndex + 1).padStart(2, '0');
+    if (masthead) masthead.dataset.tone = mod.id === 'sprechen' ? 'coral' : 'pine';
+    if (badgeEl) badgeEl.textContent = `Capítulo ${modNum} · ${mod.badge}`;
+    if (stageTitleEl) stageTitleEl.textContent = mod.title.replace(/^\d+\.\s*/, '');
+    if (subEl) subEl.textContent = mod.subtitle;
+  }
 
   const ottoHost = document.getElementById('header-otto-svg');
   const mood = state.drillOttoHint || state.mirrorOttoHint || state.mixOttoHint ? 'thinking' : (state.streak >= 5 ? 'celebrate' : 'idle');
@@ -819,13 +871,33 @@ function renderHeaderStats() {
   const xpEl = document.getElementById('stat-xp');
   const stEl = document.getElementById('stat-streak');
   const dyEl = document.getElementById('stat-daily');
+  const dyGoalEl = document.getElementById('stat-daily-goal');
+  const dyFillEl = document.getElementById('stat-daily-fill');
+  const dyRingEl = document.getElementById('stat-daily-ring');
+  const dailyPct = Math.min(100, Math.round((state.dailyCount / 10) * 100));
   if (xpEl) xpEl.textContent = state.xp;
   if (stEl) stEl.textContent = `${state.streak} 🔥`;
   if (dyEl) dyEl.textContent = state.dailyCount;
+  if (dyGoalEl) dyGoalEl.textContent = `${state.dailyCount}/10`;
+  if (dyFillEl && dyFillEl.style) dyFillEl.style.width = `${dailyPct}%`;
+  if (dyRingEl && dyRingEl.style) {
+    dyRingEl.style.strokeDashoffset = (106.81 * (1 - dailyPct / 100)).toFixed(2);
+    dyRingEl.style.stroke = dailyPct >= 100 ? 'var(--success)' : 'var(--primary)';
+  }
 
-  const rank = getRankInfo(state.xp);
+  if (masthead) {
+    const isFullMast = state.showVitrina || state.activeTab === 'kompass' || state.activeTab === 'fund_kompass';
+    masthead.dataset.mode = isFullMast ? 'full' : 'focus';
+  }
+
   const rankEl = document.getElementById('header-rank-pill');
   if (rankEl) rankEl.textContent = `${rank.current.icon} ${rank.current.title}`;
+
+  const mixCountEl = document.getElementById('tagesmix-header-count');
+  if (mixCountEl) mixCountEl.textContent = String(state.stats.tagesMixSolved || 0);
+
+  const fundCountEl = document.getElementById('fundamente-header-count');
+  if (fundCountEl) fundCountEl.textContent = String(modRight('fundamente'));
 
   const bCount = Object.keys(state.stats.unlockedBadges || {}).length;
   const bEl = document.getElementById('badge-header-count');
@@ -835,47 +907,44 @@ function renderHeaderStats() {
   if (pEl) pEl.textContent = `${state.seenPerlen.length}/${SPRACHPERLEN.length}`;
 
   const mixBtn = document.getElementById('btn-tagesmix-open');
-  if (mixBtn) {
-    const activeMix = state.isTagesMix && !state.showVitrina;
-    mixBtn.style.borderColor = 'var(--primary)';
-    mixBtn.style.background = activeMix ? 'var(--primary)' : 'var(--secondary)';
-    mixBtn.style.color = activeMix ? 'var(--primary-foreground)' : 'var(--foreground)';
-  }
+  if (mixBtn) mixBtn.classList.toggle('is-active', Boolean(state.isTagesMix && !state.showVitrina));
 
   const fundBtn = document.getElementById('btn-fundamente-open');
-  if (fundBtn) {
-    const activeFund = state.isFundamente && !state.showVitrina;
-    fundBtn.style.borderColor = 'var(--chart-2)';
-    fundBtn.style.background = activeFund ? 'var(--chart-2)' : 'var(--secondary)';
-    fundBtn.style.color = activeFund ? 'var(--primary-foreground)' : 'var(--foreground)';
-  }
+  if (fundBtn) fundBtn.classList.toggle('is-active', Boolean(state.isFundamente && !state.showVitrina));
+
+  const vitBtn = document.getElementById('btn-badges-open');
+  if (vitBtn) vitBtn.classList.toggle('is-active', Boolean(state.showVitrina));
 
   const modeBtn = document.getElementById('btn-mode-toggle');
-  if (modeBtn) modeBtn.textContent = state.turboMode ? '⚡ Turbo (15s)' : '🎓 Sin reloj';
+  if (modeBtn) modeBtn.textContent = state.turboMode ? '⚡ 15s' : '🎓 Sin reloj';
 
   const spBtn = document.getElementById('btn-speed-toggle');
-  if (spBtn) spBtn.textContent = `🎙️ DE ${state.ttsRate.toFixed(2).replace(/\.00$/, '.0')}x`;
+  if (spBtn) spBtn.textContent = `🎙️ ${state.ttsRate.toFixed(2).replace(/\.00$/, '.0')}x`;
 
   const sfxBtn = document.getElementById('btn-sfx-toggle');
-  if (sfxBtn) sfxBtn.textContent = state.sfxEnabled ? '🔔 SFX ON' : '🔕 SFX OFF';
+  if (sfxBtn) sfxBtn.textContent = state.sfxEnabled ? '🔔' : '🔕';
 
   const thBtn = document.getElementById('btn-theme-toggle');
-  if (thBtn) thBtn.textContent = state.theme === 'dark' ? '☀️ Claro' : '🌙 Oscuro';
+  if (thBtn) thBtn.textContent = state.theme === 'dark' ? '☀️' : '🌙';
 
   const conf = document.getElementById('reset-confirm-bar');
   if (conf) conf.classList.toggle('hidden', !state.confirmReset);
 
-  // Module switcher (strictly the 6 numbered modules — NEVER Tages-Mix!)
+  // Module switcher (strictly the 6 numbered modules — NEVER Tages-Mix or Fundamente!)
   const switcher = document.getElementById('topic-switcher');
   if (switcher) {
-    switcher.innerHTML = MODULES.map(m => {
+    switcher.classList.toggle('is-expanded', Boolean(state.chaptersExpanded));
+    switcher.innerHTML = MODULES.map((m, idx) => {
       const act = !state.isTagesMix && !state.isFundamente && !state.showVitrina && m.id === state.activeModuleId;
       const done = modRight(m.id);
+      const num = String(idx + 1).padStart(2, '0');
+      const cleanTitle = m.title.replace(/^\d+\.\s*/, '');
       return `
         <button type="button" data-mod-id="${m.id}"
-          class="px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 transition ${act ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)]'}">
-          <span>${m.icon} ${escapeHtml(m.title)}</span>
-          <span class="px-1.5 py-0.5 rounded-md text-xs tabular-nums ${act ? 'bg-[var(--card)] text-[var(--foreground)]' : 'bg-[var(--background)] text-[var(--muted-foreground)]'}">${done} ✓</span>
+          class="studio-chapter-btn ${act ? 'is-active' : ''}">
+          <span class="studio-chapter-num">${num}</span>
+          <span class="studio-chapter-title">${m.icon} ${escapeHtml(cleanTitle)}</span>
+          <span class="studio-chapter-count">${done} ✓</span>
         </button>
       `;
     }).join('');
@@ -884,26 +953,36 @@ function renderHeaderStats() {
     });
   }
 
-  // Mastery strip
+  const expandBtn = document.getElementById('btn-chapters-expand');
+  if (expandBtn) expandBtn.textContent = state.chaptersExpanded ? 'Compactar ▴' : 'Ver todos ▾';
+
+  // Mastery micro-meters (hidden on standalone Vitrina / Tages-Mix panels)
+  const masteryWrap = document.getElementById('mastery-wrap');
   const strip = document.getElementById('mastery-strip');
+  const hideMeters = Boolean(state.showVitrina || state.isTagesMix);
+  if (masteryWrap) masteryWrap.classList.toggle('hidden', hideMeters);
   if (strip) {
-    if (state.isTagesMix) {
-      strip.innerHTML = `
-        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">
-          ⚡ Interleaving activo · <strong>${state.stats.tagesMixSolved || 0}</strong> resueltos · 🦉 <strong>${state.stats.ottoRescues || 0}</strong> rescates
-        </div>
-      `;
+    if (hideMeters) {
+      strip.innerHTML = '';
     } else {
       const cm = state.isFundamente ? FUNDAMENTE_META : currentModule();
       const tm = state.masteryByMod[cm.id] || {};
       strip.innerHTML = cm.skills.map(s => {
         const x = tm[s.id] || { right: 0, total: 0 };
-        const pct = x.total > 0 ? Math.round((x.right / x.total) * 100) + '%' : '—';
+        const pctNum = x.total > 0 ? Math.round((x.right / x.total) * 100) : 0;
+        const pctTxt = x.total > 0 ? `${pctNum}%` : '—';
         return `
-          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs">
-            <span class="w-2 h-2 rounded-full shrink-0" style="background: var(${s.colorVar})"></span>
-            <span class="font-semibold">${escapeHtml(s.label)}</span>
-            <span class="text-[var(--muted-foreground)] tabular-nums">${x.right}/${x.total} (${pct})</span>
+          <div class="studio-meter">
+            <div class="studio-meter-top">
+              <span class="studio-meter-name">
+                <span class="studio-meter-dot" style="background: var(${s.colorVar})"></span>
+                <span>${escapeHtml(s.label)}</span>
+              </span>
+              <span class="studio-meter-val tabular-nums">${x.right}/${x.total} (${pctTxt})</span>
+            </div>
+            <div class="studio-meter-track">
+              <div class="studio-meter-fill" style="width: ${pctNum}%; background: var(${s.colorVar});"></div>
+            </div>
           </div>
         `;
       }).join('');
@@ -912,9 +991,12 @@ function renderHeaderStats() {
 }
 
 function renderTabs() {
+  const wrap = document.getElementById('studio-tabs-wrap');
   const nav = document.getElementById('nav-tabs');
   if (!nav) return;
-  if (state.isTagesMix || state.showVitrina) {
+  const hideTabs = Boolean(state.isTagesMix || state.showVitrina);
+  if (wrap) wrap.classList.toggle('hidden', hideTabs);
+  if (hideTabs) {
     nav.innerHTML = '';
     return;
   }
@@ -922,7 +1004,7 @@ function renderTabs() {
   if (!mod.tabs.some(t => t.id === state.activeTab)) state.activeTab = mod.tabs[0].id;
   nav.innerHTML = mod.tabs.map(t => {
     const act = t.id === state.activeTab;
-    return `<button type="button" data-tab="${t.id}" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer transition ${act ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-transparent text-[var(--muted-foreground)] border border-transparent'}">${t.label}</button>`;
+    return `<button type="button" data-tab="${t.id}" class="studio-tab-btn ${act ? 'is-active' : ''}">${t.label}</button>`;
   }).join('');
   nav.querySelectorAll('[data-tab]').forEach(btn => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
@@ -1024,33 +1106,35 @@ function renderView() {
 function renderFundamenteKompass(container) {
   container.innerHTML = `
     <div class="space-y-4 anim-pop">
-      <section class="bg-[var(--card)] border-2 rounded-2xl p-4 sm:p-5 space-y-3" style="border-color: var(--chart-2);">
+      <section class="bg-[var(--card)] border-2 rounded-2xl p-4 sm:p-5 space-y-4" style="border-color: var(--tertiary);">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div class="text-xs font-bold uppercase tracking-wider" style="color: var(--chart-2);">🧱 Repaso Integral · A1 → C2</div>
+            <div class="text-xs font-bold uppercase tracking-wider" style="color: var(--tertiary);">🧱 Repaso Integral · A1 → C2</div>
             <h2 class="text-lg sm:text-xl font-bold">Tablas Maestras: Casos, Pronombres & Verbos trampa</h2>
             <p class="text-xs text-[var(--muted-foreground)]">Consultalas rápido antes de entrar a cualquier tanda infinita.</p>
           </div>
-          <button type="button" id="btn-fund-back" class="px-3 py-1.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold cursor-pointer">← Volver a B2→C2</button>
+          <button type="button" id="btn-fund-back" class="studio-porcelain-pill studio-porcelain-sm">← Volver a B2→C2</button>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-          ${FUNDAMENTE_META.tabs.filter(t => t.id !== 'fund_kompass').map(t => `
-            <button type="button" data-fund-go="${t.id}" class="px-3.5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer text-left">
-              ${t.label} →
-            </button>
-          `).join('')}
+        <div class="studio-spotlight p-4">
+          <div class="studio-pill-row">
+            ${FUNDAMENTE_META.tabs.filter(t => t.id !== 'fund_kompass').map(t => `
+              <button type="button" data-fund-go="${t.id}" class="studio-porcelain-pill">
+                ${t.label} →
+              </button>
+            `).join('')}
+          </div>
         </div>
       </section>
 
       <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3">
         <h3 class="text-sm sm:text-base font-bold">1. Los 4 Casos · Regla mnemotécnica RESE · NESE · MRMN · SRSR</h3>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-          ${KASUS_TABLE.map(k => `
-            <div class="p-3 rounded-xl bg-[var(--secondary)] border border-[var(--border)] space-y-1">
+          ${KASUS_TABLE.map((k, idx) => `
+            <div class="studio-kasus-card p-3.5 space-y-1.5" data-case="${idx % 4}">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-bold">${escapeHtml(k.kasus)}</span>
-                <span class="px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-xs font-bold text-[var(--primary)]">${k.code}</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-xs font-bold" style="color: var(--chart-${(idx % 4) + 1});">${k.code}</span>
               </div>
               <div class="text-xs text-[var(--muted-foreground)]">
                 💙 <strong>${k.m}</strong> · ❤️ <strong>${k.f}</strong> · 💚 <strong>${k.n}</strong> · 💛 <strong>${k.pl}</strong>
@@ -1064,7 +1148,7 @@ function renderFundamenteKompass(container) {
         <h3 class="text-sm sm:text-base font-bold">2. Pronombres personales y reflexivos (Nom / Akk / Dat / Refl.)</h3>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
           ${PRONOMEN_TABLE.map(p => `
-            <div class="p-3 rounded-xl bg-[var(--secondary)] border border-[var(--border)] space-y-0.5">
+            <div class="studio-ref-card p-3 space-y-0.5">
               <div class="text-xs font-bold text-[var(--primary)]">${escapeHtml(p.nom)}</div>
               <div class="text-xs">Akk: <strong>${escapeHtml(p.akk)}</strong> · Dat: <strong>${escapeHtml(p.dat)}</strong></div>
               <div class="text-xs text-[var(--muted-foreground)]">Refl: ${escapeHtml(p.refl)} · ${escapeHtml(p.note)}</div>
@@ -1077,7 +1161,7 @@ function renderFundamenteKompass(container) {
         <h3 class="text-sm sm:text-base font-bold">3. Pares trampa: ¿Akkusativ o Dativ?</h3>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
           ${DATIV_AKK_VERBS_REF.map(row => `
-            <div class="p-3 rounded-xl bg-[var(--secondary)] border border-[var(--border)] space-y-1.5">
+            <div class="studio-ref-card p-3 space-y-1.5">
               <div class="flex items-center justify-between gap-2 text-xs">
                 <span><strong>${escapeHtml(row.akk)}:</strong> ${escapeHtml(row.akkEx)}</span>
                 ${guideBtn(row.akkEx)}
@@ -1106,7 +1190,7 @@ function renderFundamenteKompass(container) {
 // VIEW 1: KOMPASS (HIGH-SIGNAL B2 -> C2 CHEATSHEET)
 // -------------------------------------------------------------------------
 function guideBtn(text) {
-  return `<button type="button" data-speak="${escapeHtml(text)}" class="shrink-0 px-2.5 py-1 rounded-lg bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold cursor-pointer">🔊</button>`;
+  return `<button type="button" data-speak="${escapeHtml(text)}" class="studio-audio-btn" title="Escuchar pronunciación" aria-label="Escuchar pronunciación">🔊</button>`;
 }
 
 function renderKompass(container) {
@@ -1116,14 +1200,15 @@ function renderKompass(container) {
     bodyHtml = `
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
         ${PARTIKEL_REF.map(p => `
-          <div class="p-3.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)] space-y-1.5">
+          <div class="studio-ref-card p-3.5 space-y-1.5">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-sm font-bold text-[var(--primary)]">${escapeHtml(p.p)}</span>
+              <span class="studio-de-head text-base text-[var(--primary)]">${escapeHtml(p.p)}</span>
               ${guideBtn(p.ex)}
             </div>
             <div class="text-xs font-semibold">${escapeHtml(p.tone)}</div>
             <div class="text-xs text-[var(--muted-foreground)]">EN: ${escapeHtml(p.en)}</div>
-            <div class="text-xs font-bold pt-1">${escapeHtml(p.ex)}</div>
+            <div class="studio-ref-divider"></div>
+            <div class="text-xs font-bold">${escapeHtml(p.ex)}</div>
             <div class="text-xs text-[var(--muted-foreground)]">${escapeHtml(p.es)}</div>
           </div>
         `).join('')}
@@ -1133,10 +1218,11 @@ function renderKompass(container) {
     bodyHtml = `
       <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
         ${FVG_BANK.map(f => `
-          <div class="p-3 rounded-xl bg-[var(--secondary)] border border-[var(--border)] flex items-start justify-between gap-2">
-            <div class="space-y-0.5 min-w-0">
-              <div class="text-xs sm:text-sm font-bold">${escapeHtml(f.noun)} ${escapeHtml(f.verb)} <span class="text-[var(--primary)]">${escapeHtml(f.prep)}</span> (${escapeHtml(f.caseTag)})</div>
+          <div class="studio-ref-card p-3.5 flex items-start justify-between gap-2">
+            <div class="space-y-1 min-w-0">
+              <div class="studio-de-head text-sm">${escapeHtml(f.noun)} ${escapeHtml(f.verb)} <span class="text-[var(--primary)]">${escapeHtml(f.prep)}</span> <span class="text-xs font-medium text-[var(--muted-foreground)]">(${escapeHtml(f.caseTag)})</span></div>
               <div class="text-xs text-[var(--muted-foreground)]">B2: ${escapeHtml(f.simple)} · ES: ${escapeHtml(f.es)}</div>
+              <div class="studio-ref-divider"></div>
               <div class="text-xs">${escapeHtml(f.fullEx)}</div>
             </div>
             ${guideBtn(f.fullEx)}
@@ -1148,7 +1234,7 @@ function renderKompass(container) {
     bodyHtml = `
       <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
         ${KONNEKTOR_DRILLS.slice(0, 12).map(k => `
-          <div class="p-3 rounded-xl bg-[var(--secondary)] border border-[var(--border)] flex items-start justify-between gap-2">
+          <div class="studio-ref-card p-3.5 flex items-start justify-between gap-2">
             <div class="space-y-1 min-w-0">
               <div class="text-xs font-bold text-[var(--primary)]">${escapeHtml(k.tag)} · ${escapeHtml(k.ans)}</div>
               <div class="text-xs font-bold">${escapeHtml(k.full)}</div>
@@ -1163,7 +1249,7 @@ function renderKompass(container) {
     bodyHtml = `
       <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
         ${SYNTAX_MIRROR.map(s => `
-          <div class="p-3.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)] space-y-1.5">
+          <div class="studio-ref-card p-3.5 space-y-1.5">
             <div class="text-xs text-[var(--muted-foreground)]">B2: ${escapeHtml(s.src)}</div>
             <div class="flex items-start justify-between gap-2">
               <div class="text-xs sm:text-sm font-bold text-[var(--primary)]">C1: ${escapeHtml(s.c1)}</div>
@@ -1178,7 +1264,7 @@ function renderKompass(container) {
     bodyHtml = `
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
         ${REKTION_BANK.map(r => `
-          <div class="p-3 rounded-xl bg-[var(--secondary)] border border-[var(--border)] space-y-0.5">
+          <div class="studio-ref-card p-3 space-y-0.5">
             <div class="text-xs sm:text-sm font-bold">${escapeHtml(r.inf)} <span class="text-[var(--primary)]">${escapeHtml(r.prep)}</span> + ${r.cas === 'A' ? 'Akk.' : 'Dat.'}</div>
             <div class="text-xs text-[var(--muted-foreground)]">${escapeHtml(r.es)}</div>
             <div class="text-xs font-semibold">${escapeHtml(r.wo)}? → ${escapeHtml(r.da)}</div>
@@ -1191,13 +1277,13 @@ function renderKompass(container) {
   const mod = currentModule();
   container.innerHTML = `
     <div class="space-y-4 anim-pop">
-      <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-3">
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div class="text-xs font-bold uppercase tracking-wider text-[var(--primary)]">🧭 Kompass · Resumen accionable</div>
             <h2 class="text-lg sm:text-xl font-bold">${mod.icon} ${escapeHtml(mod.title)}</h2>
           </div>
-          <button type="button" id="btn-kompass-go" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-bold cursor-pointer">
+          <button type="button" id="btn-kompass-go" class="px-4 py-2 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-bold cursor-pointer">
             Empezar práctica (∞) →
           </button>
         </div>
@@ -1223,35 +1309,35 @@ function renderInfiniteDrill(container, tabId) {
   const modMeta = item.moduleId === 'fundamente' ? FUNDAMENTE_META : (MODULES.find(m => m.id === item.moduleId) || MODULES[0]);
   const isMega = tabId === 'fund_megamix';
 
+  const winText = resolved && item.options[item.correct] ? item.options[item.correct] : '';
+  const heroDeHtml = formatDePrompt(resolved ? item.speakDe : item.promptDe, { resolved, answer: winText });
+
   container.innerHTML = `
     <div class="space-y-4 anim-pop">
-      <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="text-sm sm:text-base font-bold">${state.isTagesMix ? '⚡ Tages-Mix · Interleaving (∞)' : (isMega ? '🌍 Mega-Mix A1 → C2 (∞)' : `${modMeta.icon} ${escapeHtml(modMeta.shortTitle)} (∞)`)}</span>
-          ${item.cefr ? `<span class="px-2 py-0.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold">${escapeHtml(item.cefr)}</span>` : ''}
-          ${(state.isTagesMix || isMega) ? `<span class="px-2.5 py-0.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">${modMeta.icon} ${escapeHtml(modMeta.shortTitle)}</span>` : ''}
-          ${state.drillIsReview ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold text-[var(--primary-foreground)]" style="background: var(--chart-3);">🔁 Revancha espaciada</span>` : ''}
-        </div>
-        <div class="flex flex-wrap items-center gap-2 text-xs">
-          ${state.turboMode && !resolved ? `<span id="turbo-badge" class="px-2.5 py-1 rounded-lg border font-bold tabular-nums" style="border-color: var(--warning);">⏱️ ${state.qTimerSeconds}s</span>` : ''}
-          <span class="px-2.5 py-1 rounded-lg bg-[var(--secondary)] border border-[var(--border)] font-bold tabular-nums">Reto #${state.drillCount}</span>
-          ${state.drillReviewQueue.length > 0 ? `<span class="px-2.5 py-1 rounded-lg bg-[var(--secondary)] border border-[var(--border)] font-bold tabular-nums">🔁 ${state.drillReviewQueue.length}</span>` : ''}
-          ${(state.isTagesMix || state.isFundamente) ? `<button type="button" id="btn-mix-exit" class="px-2.5 py-1 rounded-lg bg-[var(--secondary)] border border-[var(--border)] font-semibold cursor-pointer">← Volver a B2→C2</button>` : ''}
-        </div>
-      </section>
-
-      <section class="bg-[var(--card)] border-2 rounded-2xl p-5 sm:p-6 space-y-4" style="border-color: ${resolved ? 'var(--success)' : (state.drillOttoHint ? 'var(--chart-3)' : 'var(--border)')};">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="px-2.5 py-0.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-bold text-[var(--primary)]">${escapeHtml(item.tag)}</span>
-          <button type="button" id="btn-drill-note-toggle" class="px-2.5 py-1 rounded-lg bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold cursor-pointer">
-            ${state.drillShowNote ? '🙈 Ocultar nota C1' : '💡 Ver nota C1'}
-          </button>
+      <section class="bg-[var(--card)] border-2 rounded-2xl p-5 sm:p-6 space-y-4 ${resolved ? 'studio-drill-solved' : ''}" style="border-color: ${resolved ? 'var(--success)' : (state.drillOttoHint ? 'var(--accent-gold)' : 'var(--glass-stroke)')};">
+        <div class="studio-drill-meta">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-sm font-bold">${state.isTagesMix ? '⚡ Tages-Mix (∞)' : (isMega ? '🌍 Mega-Mix A1 → C2 (∞)' : `${modMeta.icon} ${escapeHtml(modMeta.shortTitle)} (∞)`)}</span>
+            ${item.cefr ? `<span class="px-2 py-0.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold">${escapeHtml(item.cefr)}</span>` : ''}
+            ${(state.isTagesMix || isMega) ? `<span class="px-2.5 py-0.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold">${modMeta.icon} ${escapeHtml(modMeta.shortTitle)}</span>` : ''}
+            <span class="px-2.5 py-0.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-bold text-[var(--primary)]">${escapeHtml(item.tag)}</span>
+            ${state.drillIsReview ? `<span class="studio-pill-accent px-2.5 py-0.5 rounded-full text-xs font-bold">🔁 Revancha espaciada</span>` : ''}
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            ${state.turboMode && !resolved ? `<span id="turbo-badge" class="px-2.5 py-1 rounded-full border font-bold tabular-nums" style="border-color: var(--warning); background: var(--accent-gold-bg); color: var(--warning);">⏱️ ${state.qTimerSeconds}s</span>` : ''}
+            <span class="px-2.5 py-1 rounded-full bg-[var(--secondary)] border border-[var(--border)] font-bold tabular-nums">Reto #${state.drillCount}</span>
+            ${state.drillReviewQueue.length > 0 ? `<span class="px-2.5 py-1 rounded-full bg-[var(--secondary)] border border-[var(--border)] font-bold tabular-nums">🔁 ${state.drillReviewQueue.length}</span>` : ''}
+            <button type="button" id="btn-drill-note-toggle" class="studio-porcelain-pill studio-porcelain-sm">
+              ${state.drillShowNote ? '🙈 Nota' : '💡 Nota C1'}
+            </button>
+            ${(state.isTagesMix || state.isFundamente) ? `<button type="button" id="btn-mix-exit" class="studio-porcelain-pill studio-porcelain-sm">← Volver</button>` : ''}
+          </div>
         </div>
 
-        <div class="text-xs sm:text-sm text-[var(--muted-foreground)]">${escapeHtml(item.context)}</div>
+        <div class="text-xs sm:text-sm text-[var(--muted-foreground)] text-center">${escapeHtml(item.context)}</div>
 
-        <div class="p-4 sm:p-5 rounded-2xl bg-[var(--secondary)] border border-[var(--border)] space-y-2">
-          <div class="text-lg sm:text-2xl font-bold leading-relaxed">${escapeHtml(resolved ? item.speakDe : item.promptDe)}</div>
+        <div class="studio-spotlight p-5 sm:p-6 space-y-2.5 text-center">
+          <div class="studio-de-hero">${heroDeHtml}</div>
           <div class="text-xs sm:text-sm text-[var(--muted-foreground)]">💬 ${escapeHtml(item.promptEs)}</div>
         </div>
 
@@ -1261,20 +1347,22 @@ function renderInfiniteDrill(container, tabId) {
             const isR = resolved && idx === item.correct;
             return `
               <button type="button" data-drill-opt="${idx}" ${(resolved || isW) ? 'disabled' : ''}
-                class="w-full px-4 py-3 rounded-xl border-2 text-sm font-bold text-left flex items-center justify-between gap-2 cursor-pointer transition disabled:cursor-default ${isW ? 'opacity-40' : ''}"
-                style="border-color: ${isR ? 'var(--success)' : (isW ? 'var(--error)' : 'var(--border)')}; background: ${isR ? 'var(--secondary)' : 'var(--card)'};">
-                <span><span class="text-xs text-[var(--muted-foreground)] mr-1.5">${idx + 1}.</span>${escapeHtml(opt)}</span>
+                class="studio-opt-btn transition ${isW ? 'opacity-40' : ''}"
+                style="border-color: ${isR ? 'var(--success)' : (isW ? 'var(--error)' : 'var(--glass-stroke)')}; background: ${isR ? 'var(--success-container)' : (isW ? 'var(--error-container)' : 'var(--glass-pill)')};">
+                <span class="inline-flex items-center min-w-0"><kbd class="studio-kbd ${isR ? 'is-right' : (isW ? 'is-wrong' : '')}">${idx + 1}</kbd><span>${escapeHtml(opt)}</span></span>
                 ${isR ? '<span style="color: var(--success);">✓</span>' : (isW ? '<span style="color: var(--error);">✕</span>' : '')}
               </button>
             `;
           }).join('')}
         </div>
 
+        ${!resolved ? `<div class="studio-shortcut-hint">Atajos de teclado: <strong>1–4</strong> responder · <strong>Enter</strong> siguiente</div>` : ''}
+
         ${state.drillOttoHint && !resolved ? `
-          <div class="p-4 rounded-2xl border-2 flex items-start gap-3 anim-pop" style="border-color: var(--chart-3); background: var(--secondary);">
+          <div class="studio-callout-otto p-4 flex items-start gap-3 anim-pop studio-shake">
             <div class="shrink-0">${renderOttoSvg('thinking', 50)}</div>
             <div class="space-y-1">
-              <div class="text-xs font-bold uppercase tracking-wider" style="color: var(--chart-3);">🦉 Pista de Otto · Segundo intento</div>
+              <div class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent-gold);">🦉 Pista de Otto · Segundo intento</div>
               <p class="text-xs sm:text-sm leading-relaxed">${escapeHtml(state.drillOttoHint)}</p>
               <div class="text-xs text-[var(--muted-foreground)]">Esta tarjeta volverá en 2 turnos para consolidar el patrón.</div>
             </div>
@@ -1282,7 +1370,7 @@ function renderInfiniteDrill(container, tabId) {
         ` : ''}
 
         ${(state.drillShowNote || resolved) ? `
-          <div class="p-4 rounded-2xl border-2 space-y-1 anim-pop" style="border-color: ${resolved ? 'var(--success)' : 'var(--primary)'}; background: var(--secondary);">
+          <div class="${resolved ? 'studio-callout-success' : 'studio-callout-info'} p-4 space-y-1 anim-pop">
             <div class="text-xs font-bold uppercase tracking-wider" style="color: ${resolved ? 'var(--success)' : 'var(--primary)'};">
               ${resolved ? (state.drillFirstFail ? '🦉 ¡Rescatada con Otto! · ' : '✅ ¡Impecable! · ') : ''}🧠 ${escapeHtml(item.trickTitle)}
             </div>
@@ -1292,8 +1380,8 @@ function renderInfiniteDrill(container, tabId) {
 
         ${resolved ? `
           <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
-            <button type="button" id="btn-drill-speak" class="px-3.5 py-2 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-xs sm:text-sm font-semibold cursor-pointer">🔊 Escuchar (${state.ttsRate}x)</button>
-            <button type="button" id="btn-drill-next" class="px-4 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-bold cursor-pointer">Siguiente reto →</button>
+            <button type="button" id="btn-drill-speak" class="studio-porcelain-pill">🔊 Escuchar (${state.ttsRate}x)</button>
+            <button type="button" id="btn-drill-next" class="px-4 py-2.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-bold cursor-pointer">Siguiente reto →</button>
           </div>
         ` : ''}
       </section>
@@ -1332,15 +1420,15 @@ function renderMirror(container, tabId) {
 
   container.innerHTML = `
     <div class="space-y-4 anim-pop">
-      <section class="bg-[var(--card)] border-2 rounded-2xl p-5 sm:p-6 space-y-4" style="border-color: ${resolved ? 'var(--success)' : 'var(--border)'};">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+      <section class="bg-[var(--card)] border-2 rounded-2xl p-5 sm:p-6 space-y-4 ${resolved ? 'studio-drill-solved' : ''}" style="border-color: ${resolved ? 'var(--success)' : 'var(--glass-stroke)'};">
+        <div class="studio-drill-meta">
           <span class="px-2.5 py-0.5 rounded-full bg-[var(--secondary)] border border-[var(--border)] text-xs font-bold text-[var(--primary)]">${escapeHtml(m.tag)}</span>
           <span class="text-xs font-bold text-[var(--muted-foreground)] tabular-nums">Transformación #${state.mirrorCount}</span>
         </div>
 
-        <div class="p-4 rounded-2xl bg-[var(--secondary)] border border-[var(--border)] space-y-1">
-          <div class="text-xs font-semibold text-[var(--muted-foreground)]">Nivel B2 (original):</div>
-          <div class="text-base sm:text-xl font-bold">${escapeHtml(m.sourceDe)}</div>
+        <div class="studio-spotlight p-5 sm:p-6 space-y-1.5 text-center">
+          <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Nivel B2 (original)</div>
+          <div class="studio-de-hero">${escapeHtml(m.sourceDe)}</div>
           <div class="text-xs text-[var(--muted-foreground)]">🎯 ${escapeHtml(m.targetHint)}</div>
         </div>
 
@@ -1350,9 +1438,9 @@ function renderMirror(container, tabId) {
             const isR = resolved && idx === m.correct;
             return `
               <button type="button" data-mir-opt="${idx}" ${(resolved || isW) ? 'disabled' : ''}
-                class="w-full px-4 py-3 rounded-xl border-2 text-sm font-bold text-left flex items-center justify-between gap-2 cursor-pointer transition disabled:cursor-default ${isW ? 'opacity-40' : ''}"
-                style="border-color: ${isR ? 'var(--success)' : (isW ? 'var(--error)' : 'var(--border)')}; background: ${isR ? 'var(--secondary)' : 'var(--card)'};">
-                <span><span class="text-xs text-[var(--muted-foreground)] mr-1.5">${idx + 1}.</span>${escapeHtml(opt)}</span>
+                class="studio-opt-btn transition ${isW ? 'opacity-40' : ''}"
+                style="border-color: ${isR ? 'var(--success)' : (isW ? 'var(--error)' : 'var(--glass-stroke)')}; background: ${isR ? 'var(--success-container)' : (isW ? 'var(--error-container)' : 'var(--glass-pill)')};">
+                <span class="inline-flex items-center min-w-0"><kbd class="studio-kbd ${isR ? 'is-right' : (isW ? 'is-wrong' : '')}">${idx + 1}</kbd><span>${escapeHtml(opt)}</span></span>
                 ${isR ? '<span style="color: var(--success);">✓</span>' : (isW ? '<span style="color: var(--error);">✕</span>' : '')}
               </button>
             `;
@@ -1360,7 +1448,7 @@ function renderMirror(container, tabId) {
         </div>
 
         ${state.mirrorOttoHint && !resolved ? `
-          <div class="p-3.5 rounded-2xl border-2 flex items-start gap-3" style="border-color: var(--chart-3); background: var(--secondary);">
+          <div class="studio-callout-otto p-3.5 flex items-start gap-3 studio-shake">
             <div class="shrink-0">${renderOttoSvg('thinking', 46)}</div>
             <p class="text-xs sm:text-sm leading-relaxed"><strong>Otto:</strong> ${escapeHtml(state.mirrorOttoHint)}</p>
           </div>
@@ -1368,8 +1456,8 @@ function renderMirror(container, tabId) {
 
         ${resolved ? `
           <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
-            <button type="button" id="btn-mir-speak" class="px-3.5 py-2 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold cursor-pointer">🔊 Escuchar C1</button>
-            <button type="button" id="btn-mir-next" class="px-4 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-bold cursor-pointer">Siguiente transformación →</button>
+            <button type="button" id="btn-mir-speak" class="studio-porcelain-pill">🔊 Escuchar C1</button>
+            <button type="button" id="btn-mir-next" class="px-4 py-2.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-bold cursor-pointer">Siguiente transformación →</button>
           </div>
         ` : ''}
       </section>
@@ -1429,27 +1517,27 @@ function renderMixer(container) {
 
   container.innerHTML = `
     <div class="space-y-4 anim-pop">
-      <section class="bg-[var(--card)] border-2 rounded-2xl p-5 sm:p-6 space-y-4" style="border-color: ${done ? 'var(--success)' : (state.mixStatus === 'wrong' ? 'var(--error)' : 'var(--border)')};">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+      <section class="bg-[var(--card)] border-2 rounded-2xl p-5 sm:p-6 space-y-4 ${done ? 'studio-drill-solved' : ''}" style="border-color: ${done ? 'var(--success)' : (state.mixStatus === 'wrong' ? 'var(--error)' : 'var(--glass-stroke)')};">
+        <div class="studio-drill-meta">
           <span class="text-sm font-bold">🧩 Satz-Mixer C1 · Orden y Satzklammer</span>
-          <span class="text-xs font-bold text-[var(--muted-foreground)] tabular-nums">Frase #${state.mixCount}</span>
+          <span class="text-xs font-bold text-[var(--muted-foreground)] tabular-nums">${state.mixPlaced.length}/${m.tokens.length} fichas · Frase #${state.mixCount}</span>
         </div>
-        <div class="text-xs sm:text-sm text-[var(--muted-foreground)]">${escapeHtml(m.hint)} · <em>${escapeHtml(m.es)}</em></div>
+        <div class="text-xs sm:text-sm text-[var(--muted-foreground)] text-center">${escapeHtml(m.hint)} · <em>${escapeHtml(m.es)}</em></div>
 
-        <div class="p-4 rounded-2xl bg-[var(--secondary)] border-2 border-dashed border-[var(--border)] min-h-16 flex flex-wrap items-center gap-2">
+        <div class="studio-spotlight p-4 min-h-16 studio-pill-row">
           ${state.mixPlaced.length === 0 ? `<span class="text-xs text-[var(--muted-foreground)]">Tocá las fichas abajo en orden...</span>` : state.mixPlaced.map((tok, i) => `
-            <button type="button" data-unplace="${i}" ${done ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl bg-[var(--card)] border border-[var(--primary)] text-xs sm:text-sm font-bold cursor-pointer">${escapeHtml(tok.text)}</button>
+            <button type="button" data-unplace="${i}" ${done ? 'disabled' : ''} class="studio-porcelain-pill is-active">${escapeHtml(tok.text)}</button>
           `).join('')}
         </div>
 
-        <div class="flex flex-wrap gap-2">
+        <div class="studio-pill-row">
           ${state.mixAvailable.map((tok, i) => `
-            <button type="button" data-place="${i}" ${done ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-xs sm:text-sm font-semibold cursor-pointer">${escapeHtml(tok.text)}</button>
+            <button type="button" data-place="${i}" ${done ? 'disabled' : ''} class="studio-porcelain-pill">${escapeHtml(tok.text)}</button>
           `).join('')}
         </div>
 
         ${state.mixOttoHint && !done ? `
-          <div class="p-3 rounded-xl border-2 flex items-start gap-2.5 text-xs" style="border-color: var(--chart-3); background: var(--secondary);">
+          <div class="studio-callout-otto p-3.5 flex items-start gap-2.5 text-xs">
             <div class="shrink-0">${renderOttoSvg('thinking', 40)}</div>
             <p>${escapeHtml(state.mixOttoHint)}</p>
           </div>
@@ -1457,13 +1545,13 @@ function renderMixer(container) {
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
           <div class="flex items-center gap-2">
-            <button type="button" id="btn-mix-clear" ${done ? 'disabled' : ''} class="px-3 py-2 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold cursor-pointer">Limpiar</button>
-            <button type="button" id="btn-mix-check" ${(done || state.mixAvailable.length > 0) ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-40">Comprobar ✓</button>
+            <button type="button" id="btn-mix-clear" ${done ? 'disabled' : ''} class="studio-porcelain-pill studio-porcelain-sm">Limpiar</button>
+            <button type="button" id="btn-mix-check" ${(done || state.mixAvailable.length > 0) ? 'disabled' : ''} class="px-4 py-2 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-40">Comprobar ✓</button>
           </div>
           ${done ? `
             <div class="flex items-center gap-2">
-              <button type="button" id="btn-mix-speak" class="px-3 py-2 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold cursor-pointer">🔊 Escuchar</button>
-              <button type="button" id="btn-mix-next" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer">Siguiente →</button>
+              <button type="button" id="btn-mix-speak" class="studio-porcelain-pill studio-porcelain-sm">🔊 Escuchar</button>
+              <button type="button" id="btn-mix-next" class="px-4 py-2 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer">Siguiente →</button>
             </div>
           ` : ''}
         </div>
@@ -1542,41 +1630,56 @@ function renderShadowing(container) {
           <span class="text-xs font-bold tabular-nums">${doneIds.length}/${SHADOWING_TRACKS.length} dominadas</span>
         </div>
 
-        <div class="p-4 sm:p-5 rounded-2xl bg-[var(--secondary)] border border-[var(--border)] space-y-2.5">
-          <div class="text-base sm:text-xl font-bold leading-relaxed">${escapeHtml(tr.prosodyText)}</div>
+        <div class="studio-track-strip" role="navigation" aria-label="Selector rápido de pistas">
+          ${SHADOWING_TRACKS.map((t, idx) => {
+            const cur = idx === (state.shadowIdx % SHADOWING_TRACKS.length);
+            const dn = doneIds.includes(t.id);
+            return `<button type="button" data-sh-jump="${idx}" class="studio-track-dot ${cur ? 'is-current' : (dn ? 'is-done' : '')}" title="${escapeHtml(t.title)}">${String(idx + 1).padStart(2, '0')}</button>`;
+          }).join('')}
+        </div>
+
+        <div class="studio-spotlight p-5 sm:p-6 space-y-2.5 text-center">
+          <div class="studio-de-hero">${formatProsodyText(tr.prosodyText)}</div>
           <div class="text-xs sm:text-sm text-[var(--muted-foreground)]">💬 ${escapeHtml(tr.esHint)}</div>
           <div class="text-xs font-semibold text-[var(--primary)]">🎯 Foco: ${escapeHtml(tr.focusNote)}</div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" id="btn-sh-play" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-bold cursor-pointer">🔊 Reproducir modelo</button>
-          <button type="button" id="btn-sh-slow" class="px-3 py-2 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold cursor-pointer">🐢 0.85x</button>
-          <button type="button" id="btn-sh-fast" class="px-3 py-2 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold cursor-pointer">⚡ 1.15x</button>
-          <button type="button" id="btn-sh-rec" class="px-3.5 py-2 rounded-xl border-2 text-xs font-bold cursor-pointer" style="border-color: ${state.shadowRecording ? 'var(--error)' : 'var(--border)'}; background: var(--secondary);">
+        <div class="studio-pill-row">
+          <button type="button" id="btn-sh-play" class="px-4 py-2 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-bold cursor-pointer">🔊 Reproducir modelo</button>
+          <button type="button" id="btn-sh-slow" class="studio-porcelain-pill">🐢 0.85x</button>
+          <button type="button" id="btn-sh-fast" class="studio-porcelain-pill">⚡ 1.15x</button>
+          <button type="button" id="btn-sh-rec" class="studio-porcelain-pill" style="border-color: ${state.shadowRecording ? 'var(--error)' : 'var(--border)'}; background: ${state.shadowRecording ? 'var(--error-container)' : 'var(--card)'};">
             ${state.shadowRecording ? '⏹️ Detener grabación' : '🎙️ Grabar y comparar'}
           </button>
-          <button type="button" id="btn-sh-done" class="px-3.5 py-2 rounded-xl border-2 text-xs font-bold cursor-pointer" style="border-color: ${isDone ? 'var(--success)' : 'var(--border)'}; background: var(--card);">
+          <button type="button" id="btn-sh-done" class="studio-porcelain-pill" style="border-color: ${isDone ? 'var(--success)' : 'var(--border)'}; background: ${isDone ? 'var(--success-container)' : 'var(--card)'};">
             ${isDone ? '✅ Dominada' : '○ Marcar dominada (+20 XP)'}
           </button>
         </div>
 
-        ${state.shadowMicError ? `<div class="text-xs font-semibold" style="color: var(--error);">⚠️ ${escapeHtml(state.shadowMicError)}</div>` : ''}
+        ${state.shadowMicError ? `<div class="text-xs font-semibold text-center" style="color: var(--error);">⚠️ ${escapeHtml(state.shadowMicError)}</div>` : ''}
         ${state.shadowRecordUrl ? `
-          <div class="p-3 rounded-xl bg-[var(--secondary)] border border-[var(--border)] space-y-1">
+          <div class="studio-ref-card p-3 space-y-1">
             <div class="text-xs font-bold">Tu última grabación (comparala con el modelo):</div>
             <audio controls src="${state.shadowRecordUrl}" class="w-full"></audio>
           </div>
         ` : ''}
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
-          <button type="button" id="btn-sh-prev" class="px-3 py-1.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold cursor-pointer">← Anterior</button>
+          <button type="button" id="btn-sh-prev" class="studio-porcelain-pill studio-porcelain-sm">← Anterior</button>
           <span class="text-xs text-[var(--muted-foreground)] tabular-nums">Pista ${state.shadowIdx + 1}/${SHADOWING_TRACKS.length}</span>
-          <button type="button" id="btn-sh-next" class="px-3 py-1.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">Siguiente →</button>
+          <button type="button" id="btn-sh-next" class="px-3.5 py-1.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">Siguiente →</button>
         </div>
       </section>
     </div>
   `;
 
+  container.querySelectorAll('[data-sh-jump]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      stopDeAudio();
+      state.shadowIdx = Number(btn.dataset.shJump);
+      renderShadowing(container);
+    });
+  });
   document.getElementById('btn-sh-play').addEventListener('click', () => speakDe(tr.cleanText));
   document.getElementById('btn-sh-slow').addEventListener('click', () => speakDe(tr.cleanText, { rate: 0.85 }));
   document.getElementById('btn-sh-fast').addEventListener('click', () => speakDe(tr.cleanText, { rate: 1.15 }));
@@ -1613,20 +1716,28 @@ function renderMonolog(container) {
   }
   const mm = state.monologMission;
   const allChecked = mm.constraints.every(c => state.monologChecked[c.id]);
+  const monoDash = (201.06 * (1 - Math.max(0, Math.min(90, state.monologSeconds)) / 90)).toFixed(2);
+  const monoColor = state.monologSeconds <= 15 ? 'var(--tertiary)' : (state.monologSeconds <= 30 ? 'var(--accent-gold)' : 'var(--primary)');
 
   container.innerHTML = `
     <div class="space-y-4 anim-pop">
       <section class="bg-[var(--card)] border-2 rounded-2xl p-5 sm:p-6 space-y-4" style="border-color: var(--primary);">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0">
             <div class="text-xs font-bold uppercase tracking-wider text-[var(--primary)]">🎤 90s-Monolog · Pushed Output (190.000+ retos)</div>
             <h2 class="text-lg sm:text-xl font-bold">Hablá 90 segundos cumpliendo las 3 restricciones C1</h2>
           </div>
-          <span id="monolog-timer" class="px-3 py-1.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-base font-bold tabular-nums">⏱️ ${state.monologSeconds}s</span>
+          <div class="studio-timer-ring-wrap" aria-label="Tiempo restante">
+            <svg class="studio-timer-ring-svg" viewBox="0 0 76 76" aria-hidden="true">
+              <circle class="studio-timer-ring-bg" cx="38" cy="38" r="32" />
+              <circle id="monolog-ring-arc" class="studio-timer-ring-arc" cx="38" cy="38" r="32" style="stroke-dashoffset: ${monoDash}; stroke: ${monoColor};" />
+            </svg>
+            <span id="monolog-timer" class="studio-timer-ring-label tabular-nums">${state.monologSeconds}s</span>
+          </div>
         </div>
 
-        <div class="p-4 sm:p-5 rounded-2xl bg-[var(--secondary)] border border-[var(--border)]">
-          <div class="text-base sm:text-xl font-bold leading-relaxed">${escapeHtml(mm.prompt)}</div>
+        <div class="studio-spotlight p-5 sm:p-6 text-center">
+          <div class="studio-de-hero">${escapeHtml(mm.prompt)}</div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
@@ -1634,8 +1745,8 @@ function renderMonolog(container) {
             const checked = Boolean(state.monologChecked[c.id]);
             return `
               <button type="button" data-mc="${c.id}"
-                class="text-left p-3.5 rounded-xl border-2 space-y-1 cursor-pointer transition"
-                style="border-color: ${checked ? 'var(--success)' : 'var(--border)'}; background: var(--secondary);">
+                class="studio-ref-card text-left p-3.5 border-2 space-y-1 cursor-pointer transition"
+                style="border-color: ${checked ? 'var(--success)' : 'var(--border)'}; background: ${checked ? 'var(--success-container)' : 'var(--card)'};">
                 <div class="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider" style="color: ${checked ? 'var(--success)' : 'var(--primary)'};">
                   <span>${escapeHtml(c.type)}</span>
                   <span>${checked ? '✓' : '○'}</span>
@@ -1647,24 +1758,24 @@ function renderMonolog(container) {
           }).join('')}
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" id="btn-mo-timer" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-bold cursor-pointer">
+        <div class="studio-pill-row">
+          <button type="button" id="btn-mo-timer" class="px-4 py-2 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-bold cursor-pointer">
             ${state.monologRunning ? '⏸️ Pausar reloj' : '▶️ Arrancar 90s'}
           </button>
-          <button type="button" id="btn-mo-rec" class="px-3.5 py-2 rounded-xl border-2 text-xs font-bold cursor-pointer" style="border-color: ${state.monologRecording ? 'var(--error)' : 'var(--border)'}; background: var(--secondary);">
+          <button type="button" id="btn-mo-rec" class="studio-porcelain-pill" style="border-color: ${state.monologRecording ? 'var(--error)' : 'var(--border)'}; background: ${state.monologRecording ? 'var(--error-container)' : 'var(--card)'};">
             ${state.monologRecording ? '⏹️ Detener grabación' : '🎙️ Grabar mi monólogo'}
           </button>
-          <button type="button" id="btn-mo-complete" class="px-3.5 py-2 rounded-xl border-2 text-xs font-bold cursor-pointer" style="border-color: ${allChecked ? 'var(--success)' : 'var(--border)'}; background: var(--card);">
+          <button type="button" id="btn-mo-complete" class="studio-porcelain-pill" style="border-color: ${allChecked ? 'var(--success)' : 'var(--border)'}; background: ${allChecked ? 'var(--success-container)' : 'var(--card)'};">
             ✅ Completado (+30 XP)
           </button>
-          <button type="button" id="btn-mo-new" class="px-3 py-2 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold cursor-pointer">
+          <button type="button" id="btn-mo-new" class="studio-porcelain-pill">
             🎲 Nuevo reto oral
           </button>
         </div>
 
-        ${state.monologMicError ? `<div class="text-xs font-semibold" style="color: var(--error);">⚠️ ${escapeHtml(state.monologMicError)}</div>` : ''}
+        ${state.monologMicError ? `<div class="text-xs font-semibold text-center" style="color: var(--error);">⚠️ ${escapeHtml(state.monologMicError)}</div>` : ''}
         ${state.monologRecordUrl ? `
-          <div class="p-3 rounded-xl bg-[var(--secondary)] border border-[var(--border)] space-y-1">
+          <div class="studio-ref-card p-3 space-y-1">
             <div class="text-xs font-bold">Escuchate para detectar qué podés comprimir a C1:</div>
             <audio controls src="${state.monologRecordUrl}" class="w-full"></audio>
           </div>
@@ -1687,7 +1798,12 @@ function renderMonolog(container) {
       state.monologInterval = setInterval(() => {
         state.monologSeconds -= 1;
         const el = document.getElementById('monolog-timer');
-        if (el) el.textContent = `⏱️ ${state.monologSeconds}s`;
+        if (el) el.textContent = `${state.monologSeconds}s`;
+        const arc = document.getElementById('monolog-ring-arc');
+        if (arc && arc.style) {
+          arc.style.strokeDashoffset = (201.06 * (1 - Math.max(0, Math.min(90, state.monologSeconds)) / 90)).toFixed(2);
+          arc.style.stroke = state.monologSeconds <= 15 ? 'var(--tertiary)' : (state.monologSeconds <= 30 ? 'var(--accent-gold)' : 'var(--primary)');
+        }
         if (state.monologSeconds <= 0) {
           clearMonologTimer();
           playChime(true);
@@ -1726,10 +1842,11 @@ function renderMonolog(container) {
 function renderVitrina(container) {
   const rank = getRankInfo(state.xp);
   const unlocked = state.stats.unlockedBadges || {};
+  const tierLabels = { bronze: 'Bronce', silver: 'Plata', gold: 'Oro', platinum: 'Platino' };
 
   container.innerHTML = `
     <div class="space-y-4 anim-pop">
-      <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-3">
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3">
             ${renderOttoSvg('proud', 56)}
@@ -1739,10 +1856,18 @@ function renderVitrina(container) {
               <div class="text-xs text-[var(--muted-foreground)]">${rank.next ? `Faltan ${rank.next.minXp - state.xp} XP para ${rank.next.title}` : '¡Rango máximo alcanzado!'}</div>
             </div>
           </div>
-          <button type="button" id="btn-vit-close" class="px-3 py-1.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)] text-xs font-semibold cursor-pointer">← Volver</button>
+          <button type="button" id="btn-vit-close" class="studio-porcelain-pill studio-porcelain-sm">← Volver</button>
         </div>
-        <div class="w-full h-2.5 rounded-full bg-[var(--secondary)] overflow-hidden">
-          <div class="h-full rounded-full" style="width: ${rank.pct}%; background: var(--primary);"></div>
+        <div class="studio-rank-track">
+          <div class="h-full rounded-full" style="width: ${rank.pct}%; background: linear-gradient(90deg, var(--primary) 0%, var(--chart-1) 52%, var(--accent-gold) 100%);"></div>
+        </div>
+        <div class="studio-vitrina-stats">
+          <div class="studio-vitrina-stat"><div class="studio-vitrina-val tabular-nums">${state.stats.totalCorrect || 0}</div><div class="studio-vitrina-lbl">Aciertos</div></div>
+          <div class="studio-vitrina-stat"><div class="studio-vitrina-val tabular-nums">${state.stats.maxStreak || 0}</div><div class="studio-vitrina-lbl">Racha máx.</div></div>
+          <div class="studio-vitrina-stat"><div class="studio-vitrina-val tabular-nums">${state.stats.ottoRescues || 0}</div><div class="studio-vitrina-lbl">Rescates Otto</div></div>
+          <div class="studio-vitrina-stat"><div class="studio-vitrina-val tabular-nums">${(state.stats.daysPracticed || []).length}</div><div class="studio-vitrina-lbl">Días activos</div></div>
+          <div class="studio-vitrina-stat"><div class="studio-vitrina-val tabular-nums">${(state.stats.shadowDoneIds || []).length}/${SHADOWING_TRACKS.length}</div><div class="studio-vitrina-lbl">Shadowing</div></div>
+          <div class="studio-vitrina-stat"><div class="studio-vitrina-val tabular-nums">${state.stats.monologCount || 0}</div><div class="studio-vitrina-lbl">Monólogos</div></div>
         </div>
       </section>
 
@@ -1750,14 +1875,19 @@ function renderVitrina(container) {
         ${BADGES.map(b => {
           const got = Boolean(unlocked[b.id]);
           const prog = Math.min(b.goal, b.getProgress(state.stats));
+          const pct = Math.min(100, Math.round((prog / Math.max(1, b.goal)) * 100));
           return `
-            <div class="p-3.5 rounded-xl bg-[var(--card)] border-2 space-y-1.5 ${got ? '' : 'opacity-70'}" style="border-color: ${got ? 'var(--success)' : 'var(--border)'};">
-              <div class="flex items-center justify-between">
+            <div class="studio-badge-card p-3.5 space-y-1.5 ${got ? 'is-unlocked' : 'opacity-70'}" data-tier="${b.tier || 'bronze'}">
+              <div class="flex items-center justify-between gap-2">
                 <span class="text-lg">${b.icon}</span>
-                <span class="text-xs font-bold tabular-nums">${prog}/${b.goal}</span>
+                <div class="flex items-center gap-1.5">
+                  <span class="studio-tier-pill">${tierLabels[b.tier] || 'Bronce'}</span>
+                  <span class="text-xs font-bold tabular-nums">${got ? '✓' : `${prog}/${b.goal}`}</span>
+                </div>
               </div>
               <div class="text-sm font-bold">${escapeHtml(b.title)}</div>
               <div class="text-xs text-[var(--muted-foreground)]">${escapeHtml(b.desc)}</div>
+              <div class="studio-badge-track"><div class="studio-badge-fill" style="width: ${pct}%;"></div></div>
             </div>
           `;
         }).join('')}
@@ -1784,6 +1914,10 @@ function bindGlobalControls() {
     playOttoHoot();
     const tip = OTTO_TIPS[Math.floor(Math.random() * OTTO_TIPS.length)];
     showToast(`🦉 Otto: ${tip}`);
+  });
+  on('btn-chapters-expand', 'click', () => {
+    state.chaptersExpanded = !state.chaptersExpanded;
+    renderHeaderStats();
   });
   on('btn-tagesmix-open', 'click', openTagesMix);
   on('btn-fundamente-open', 'click', openFundamente);
